@@ -1,28 +1,30 @@
+import { MAX_FILE, validateImportData } from "./validation.js";
+export { validateImportData };
 // ==========================================
 // 資料結構整理：data.js
 // 處理CSV匯出、JSON匯入匯出
 // ==========================================
 
+import { recordDay } from "./dates.js";
 import { state } from "./state.js";
 import { showToast } from "./utils.js";
-import { renderAll } from "./render.js";
-import { saveAllTasksToDB } from "./db.js";
+import { blockUnfinishedTaskChange, renderAll } from "./render.js";
+import { commitTasks } from "./store.js";
 import { getLangDict } from "./config/i18n.js";
-import { getFileTimestamp } from "./utils.js";
+import { getFileTimestamp, recordSeconds } from "./utils.js";
 
 // CSV 資料匯出功能
 export function escapeCSVField(str) {
-  if (typeof str !== "string") return str;
-  if (str.includes(",") || str.includes('"') || str.includes("\n")) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
+  str = String(str ?? "");
+  // Quote delimiters and force spreadsheet formulas to be treated as text.
+  const value = /^[\s\u0000-\u001f\uFEFF]*[=+@\-＝＋＠－]/u.test(str) || /^[\t\r\n]/.test(str)
+    ? "'" + str : str;
+  return '"' + value.replaceAll('"', '""') + '"';
 }
 
 export function exportToCSV() {
   const langDict = getLangDict();
-  const currentTasks =
-    window.tasks || (typeof state.tasks !== "undefined" ? state.tasks : []);
+  const currentTasks = state.tasks;
 
   if (!currentTasks || currentTasks.length === 0) {
     showToast(
@@ -36,8 +38,9 @@ export function exportToCSV() {
     langDict?.csvHeaderMainTask || "主任務名稱",
     langDict?.csvHeaderSubtask || "子任務名稱",
     langDict?.csvHeaderStatus || "子任務狀態",
+    langDict.dateLabel,
     langDict?.csvHeaderTimeRange || "計時時間區間",
-    langDict?.csvHeaderDuration || "統計時間(分鐘)",
+    langDict?.csvHeaderDuration || "統計時間(秒)",
     langDict?.csvHeaderNote || "備註",
   ];
   const csvRows = [headers.join(",")];
@@ -49,6 +52,7 @@ export function exportToCSV() {
           escapeCSVField(task.title),
           escapeCSVField(langDict?.noSubtaskText || "無子任務"),
           escapeCSVField(langDict?.statusNotStarted || "未開始"),
+          "",
           "-",
           0,
           "",
@@ -73,6 +77,7 @@ export function exportToCSV() {
             escapeCSVField(task.title),
             escapeCSVField(sub.title),
             escapeCSVField(subStatusLabel),
+            "",
             "-",
             0,
             "",
@@ -87,8 +92,9 @@ export function exportToCSV() {
             escapeCSVField(task.title),
             escapeCSVField(sub.title),
             escapeCSVField(subStatusLabel),
+            escapeCSVField(recordDay(rec) ?? ""),
             escapeCSVField(rec.timeRange || "-"),
-            rec.durationMinutes || 0,
+            Number(recordSeconds(rec)) || 0,
             escapeCSVField(rec.note || ""),
           ].join(","),
         );
@@ -122,10 +128,9 @@ if (btnExportCSV) {
 }
 
 // JSON 資料匯入與匯出 (Backup & Restore)
-export function exportDataToJSON() {
+export async function exportDataToJSON() {
   const langDict = getLangDict();
-  const currentTasks =
-    window.tasks || (typeof state.tasks !== "undefined" ? state.tasks : []);
+  const currentTasks = state.tasks;
 
   if (!currentTasks || currentTasks.length === 0) {
     showToast(
@@ -137,12 +142,12 @@ export function exportDataToJSON() {
 
   try {
     const backupData = {
-      version: "1.1.7",
+      version: "1.3.0",
       exportedAt: new Date().toISOString(),
       data: currentTasks,
     };
 
-    const jsonString = JSON.stringify(backupData, null, 2);
+    const jsonString = JSON.stringify(backupData);
     const blob = new Blob([jsonString], { type: "application/json" });
     const downloadUrl = URL.createObjectURL(blob);
 
@@ -165,24 +170,9 @@ export function exportDataToJSON() {
     URL.revokeObjectURL(downloadUrl);
 
     showToast(langDict?.toastExportJSONSuccess || "JSON 備份檔案已成功下載！");
-  } catch (error) {
-    console.error("JSON 匯出失敗：", error);
+  } catch {
     showToast(langDict?.toastExportFailed || "匯出失敗，請重試", true);
   }
-}
-
-export function validateImportData(jsonData) {
-  if (!jsonData || typeof jsonData !== "object") return false;
-
-  const targetTasks = Array.isArray(jsonData) ? jsonData : jsonData.data;
-
-  if (!Array.isArray(targetTasks)) return false;
-
-  const isValidStructure = targetTasks.every(
-    (task) => typeof task.id === "string" && typeof task.title === "string",
-  );
-
-  return isValidStructure ? targetTasks : null;
 }
 
 export function importDataFromJSON(file) {
@@ -190,11 +180,20 @@ export function importDataFromJSON(file) {
 
   const langDict = getLangDict();
 
+  if (file.size > MAX_FILE) return showToast(langDict.limits, true);
   const reader = new FileReader();
+  reader.onerror = () => showToast(langDict.toastParseJSONFailed, true);
 
   reader.onload = async (event) => {
     try {
-      const parsedData = JSON.parse(event.target.result);
+      let parsedData = JSON.parse(event.target.result);
+      const original = state.tasks;
+      if (parsedData?.format === "TaskTimer-v1") {
+        const { readLegacy } = await import("./legacy.js");
+        parsedData = await readLegacy(parsedData, "backup");
+        if (!parsedData) return;
+      }
+      if (state.tasks !== original) return showToast(langDict.conflict, true);
       const validatedTasks = validateImportData(parsedData);
 
       if (!validatedTasks) {
@@ -206,6 +205,7 @@ export function importDataFromJSON(file) {
         return;
       }
 
+      if (blockUnfinishedTaskChange()) return;
       const confirmPrefix = langDict?.confirmImportPrefix || "確定要還原";
       const confirmSuffix =
         langDict?.confirmImportSuffix ||
@@ -216,30 +216,11 @@ export function importDataFromJSON(file) {
 
       if (!confirmImport) return;
 
-      window.tasks = validatedTasks;
-      if (typeof state.tasks !== "undefined") state.tasks = validatedTasks;
-      window.tasks = state.tasks;
-
-      state.selectedMainTaskId =
-        validatedTasks.length > 0 ? validatedTasks[0].id : null;
-      state.selectedSubtaskId =
-        validatedTasks.length > 0 && validatedTasks[0].subtasks?.length > 0
-          ? validatedTasks[0].subtasks[0].id
-          : null;
-
-      if (saveAllTasksToDB) {
-        await saveAllTasksToDB(validatedTasks);
-      }
-
-      if (typeof window.renderAll === "function") {
-        window.renderAll();
-      } else if (typeof renderAll === "function") {
-        renderAll();
-      }
+      if (!(await commitTasks(validatedTasks, true))) return;
+      renderAll();
 
       showToast(langDict?.toastRestoreSuccess || "資料已成功還原！");
-    } catch (error) {
-      console.error("JSON 解析失敗：", error);
+    } catch {
       showToast(
         langDict?.toastParseJSONFailed ||
           "無法解析此檔案，請確認檔案格式是否正確！",

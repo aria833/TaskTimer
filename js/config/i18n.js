@@ -7,6 +7,7 @@ import { translations } from "./locales/index.js";
 
 // 預設語系（優先讀取 localStorage，若無則預設 zh-TW）
 let currentLang = localStorage.getItem("app_lang") || "zh-TW";
+if (!Object.hasOwn(translations, currentLang)) currentLang = "zh-TW";
 window.currentLang = currentLang;
 
 // 更新 <head> 中的 SEO 與 Meta 標籤
@@ -50,7 +51,7 @@ export function getLangDict() {
 
 // 切換語言主函式
 export function changeLanguage(lang, onLangChangeCallback) {
-  if (!translations[lang]) return;
+  if (!Object.hasOwn(translations, lang)) return;
 
   currentLang = lang;
   window.currentLang = lang;
@@ -74,19 +75,13 @@ export function changeLanguage(lang, onLangChangeCallback) {
     if (dict[key]) element.setAttribute("placeholder", dict[key]);
   });
 
-  document.querySelectorAll("[data-i18n-html]").forEach((element) => {
-    const key = element.getAttribute("data-i18n-html");
-    if (dict[key]) element.innerHTML = dict[key];
+  document.querySelectorAll("[data-label]").forEach((element) => {
+    const label = dict[element.dataset.label];
+    if (label) element.setAttribute("aria-label", label);
   });
 
-  // 3. 重新渲染所有動態 UI 組件 (優先呼叫 renderAll)
-  if (typeof window.renderAll === "function") {
-    window.renderAll();
-  } else if (typeof renderAll === "function") {
-    renderAll();
-  } else if (typeof window.renderTaskAccordion === "function") {
-    window.renderTaskAccordion();
-  }
+  // The task screen registers after IndexedDB is ready.
+  window.renderAll?.();
 
   if (typeof onLangChangeCallback === "function") {
     onLangChangeCallback();

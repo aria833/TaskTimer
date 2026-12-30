@@ -3,6 +3,14 @@
 // ==========================================
 
 export default {
+  legacyHint: "請輸入舊密碼。轉換後，任務與計時將以明文保存在此瀏覽器。取消會保留原始資料。",
+  legacyTitle: "轉換舊版資料",
+  retry: "重新載入",
+  discardDamaged: "無法讀取這筆未儲存的計時。要捨棄它嗎？已儲存的任務不受影響。",
+  limits: "請檢查資料格式與大小。任務上限 1,000 筆，標題 512 字元，備註 10,000 字元。",
+  unlockFailed: "密碼錯誤或資料已損壞。",
+  proceed: "繼續",
+  passwordLabel: "密碼",
   // SEO & Meta 標籤
   seo: {
     index: {
@@ -27,6 +35,30 @@ export default {
   darkModeLabel: "深色模式",
 
   // Nav
+  focusMode: "專注模式",
+  closeFocus: "退出專注",
+  ready: "準備開始",
+  running: "專注中",
+  paused: "已暫停",
+  dateLabel: "日期",
+  welcome: "今天想完成什麼？",
+  hint: "輸入任務名稱，就能開始計時。之後可以再拆成更多步驟。",
+  create: "建立並開始計時",
+  optional: "第一個步驟（選填）",
+  defaultSub: "第一步",
+  languageLabel: "語言",
+  settingsLabel: "語言與外觀設定",
+  mobileTimer: "計時",
+  mobileTask: "任務",
+  mobileQA: "問答",
+  mobileData: "資料",
+  mobileManage: "管理",
+  mobileAdd: "新增",
+  missingTarget: "另一個分頁已刪除原任務。要以原名稱建立新任務，保留這筆計時嗎？",
+  conflict: "其他分頁已變更任務，清單已更新。請確認後再試一次。",
+  recovered: "已復原上次的計時，現在處於暫停狀態。",
+  editMain: "編輯主任務",
+  deleteMain: "刪除主任務",
   navTimer: "計時器",
   navTask: "任務列表",
   navQA: "常見QA",
@@ -53,7 +85,7 @@ export default {
   cancel: "取消",
   dropdownSubtaskBtn: "請先新增子任務",
   noSubtasks: "尚無子任務，請點擊「新增子任務」",
-  toastInitDBFailed: "本地資料載入失敗，以暫存模式運作",
+  toastInitDBFailed: "無法載入資料。請關閉其他分頁並確認瀏覽器允許儲存資料，再重新載入。",
   toastDuplicateTaskPrefix: "新增失敗：已存在名為「",
   toastDuplicateTaskSuffix: "」的主任務",
   toastAddMainTaskSuccessPrefix: "已成功新增主任務「",
@@ -157,6 +189,9 @@ export default {
   downloadCSV: "下載CSV",
   statusNotStarted: "未開始",
   statusInProgress: "進行中",
+  saveFailed: "儲存失敗，變更尚未套用。請確認瀏覽器儲存空間後重試。",
+  saveBusy: "正在儲存，請稍後重試。",
+  unsavedTaskWarning: "本次計時尚未儲存。請先停止計時並儲存或捨棄紀錄，再變更任務。",
   statusCompleted: "已完成",
   unitDay: "天",
   unitHour: "小時",
@@ -176,8 +211,7 @@ export default {
     "TaskTimer 不僅是便利的計時工具，更結合了任務拆解的核心觀念。協助你練習將龐大的學習目標細分為小步驟，並且記錄每個小步驟的學習時間和狀態，並可以透過學習進度條，視覺化自己的進步。",
 
   qaTitle2: "如果計時到一半不小心按到「結束」，資料會遺失嗎？",
-  qaBody2:
-    "不用擔心！按下結束時，系統會自動彈出確認視窗，提供「儲存紀錄」與「捨棄計時」兩種選擇。",
+  qaBody2: "計時滿一秒後按下「結束」，即可選擇繼續計時、儲存或捨棄這次紀錄。",
 
   qaTitle3: "未滿 1 秒的計時也會被紀錄嗎？",
   qaBody3:
@@ -188,8 +222,7 @@ export default {
     "備註欄位為選填。你可以記錄當次專注的心得或具體進度；如果未填寫，系統依然會完整紀錄用時。",
 
   qaTitle5: "我的任務與計時資料會被上傳到伺服器嗎？",
-  qaBody5:
-    "完全不會。TaskTimer 採用「在地優先（Local-First）」架構，所有任務、備註與時間紀錄皆透過 IndexedDB 儲存在你的個人瀏覽器中，我們不會收集任何個人隱私資料。",
+  qaBody5: "任務、計時暫存和匯出檔案均為明文。請保護裝置並定期備份。 主頁自動在隔離框架中載入 Google Analytics 與 AdSense。Google 可能取得 IP、頁面網址與瀏覽器資訊，並使用 Cookie。框架不會收到任務與備註。",
 
   qaTitle6: "更換瀏覽器或裝置時，我的資料還會在嗎？",
   qaBody6:
@@ -213,15 +246,14 @@ export default {
   //系統資料
   backupData: "備份資料 (JSON)",
   resumeData: "還原資料 (JSON)",
-  privacyAlertNotice: `<strong>隱私與資料安全提醒：</strong><br />
-      本工具採用本地儲存技術，<strong>不會上傳或收集您的任何個人資料</strong>。資料均存放於您的瀏覽器中，若您清除瀏覽器快取、使用無痕模式或更換裝置，資料將會歸零。請務必<strong>不定期手動下載 JSON 備份檔</strong>以確保資料安全。`,
+  privacyAlertNotice: "任務、計時暫存和匯出檔案均為明文。請保護裝置並定期備份。",
   toastNoDataToExport: "目前尚無任務資料可供匯出！",
   toastExportCSVSuccess: "CSV 檔案下載成功！",
   csvHeaderMainTask: "主任務名稱",
   csvHeaderSubtask: "子任務名稱",
   csvHeaderStatus: "子任務狀態",
   csvHeaderTimeRange: "計時時間區間",
-  csvHeaderDuration: "統計時間(分鐘)",
+  csvHeaderDuration: "統計時間（秒）",
   csvHeaderNote: "備註",
   noSubtaskText: "無子任務",
   csvExportFileNamePrefix: "TaskTimer_CSV",
@@ -242,26 +274,23 @@ export default {
 
   // privacy
   privacyTitle: "隱私權政策｜TaskTimer",
-  privacyLastUpdated: "最後更新日期：2026 年 10 月 11 日",
+  privacyLastUpdated: "最後更新日期：2026 年 12 月 30 日",
   privacySec1Title: "1. 本地資料儲存",
   privacySec1Text:
-    "TaskTimer 的任務、子任務、備註與計時紀錄儲存在目前瀏覽器的 IndexedDB；語言、主題、秒數顯示與閒置提醒等偏好設定使用 LocalStorage。TaskTimer 不會主動將這些應用程式資料上傳至開發者的伺服器。清除網站資料或更換瀏覽器／裝置可能導致本地資料遺失，請定期使用系統資料功能匯出備份。",
+    "TaskTimer 的任務、子任務、備註與計時紀錄儲存在目前瀏覽器的 IndexedDB；語言、主題、秒數顯示與閒置提醒等偏好設定使用 LocalStorage。TaskTimer 不會主動將這些應用程式資料上傳至開發者的伺服器。清除網站資料或更換瀏覽器／裝置可能導致本地資料遺失，請定期使用系統資料功能匯出備份。 關閉頁面時，尚未儲存的時間、任務識別碼與備註可能暫存於本機，以便下次復原。",
   privacySec2Title: "2. 帳號與聯絡資訊",
   privacySec2Text:
     "TaskTimer 不要求註冊帳號，也不會在應用程式內建立使用者個人檔案。若您透過外部管道主動聯絡開發者，您提供的聯絡資訊與訊息會用於處理該次詢問；請勿提供不必要的敏感或機密資料。",
   privacySec3Title: "3. Google Analytics、廣告與 Cookie",
-  privacySec3Text:
-    "本網站載入 Google Analytics（Google tag）以衡量網站使用情況，也載入 Google AdSense 提供廣告。這些第三方服務可能使用 Cookie、類似技術或裝置／瀏覽器資訊處理造訪、使用情況及廣告相關資料；實際資料處理方式依 Google 的政策與您的設定而定。第三方資料處理不應被理解為完全匿名或絕不涉及識別資訊。",
+  privacySec3Text: "主頁自動在隔離框架中載入 Google Analytics 與 AdSense。Google 可能取得 IP、頁面網址與瀏覽器資訊，並使用 Cookie。框架不會收到任務與備註。",
   privacySec4Title: "4. 第三方服務與外部資源",
-  privacySec4Text:
-    "網站使用 Bootstrap、Bootstrap Icons 等由第三方 CDN 提供的外部資源。載入這些資源時，瀏覽器會向相應服務提供者發出請求，對方可能因此取得 IP 位址、瀏覽器資訊等技術資料。第三方服務各自依其隱私政策處理資料。",
+  privacySec4Text: "Bootstrap、圖示與介面字型由本站提供。瀏覽器向第三方分析與廣告服務發送請求時，服務提供者可能取得 IP 位址及瀏覽器資訊。",
   privacySec5Title: "5. 資料安全與使用者選擇",
-  privacySec5Text:
-    "任務內容與計時紀錄主要儲存在您的瀏覽器中，請妥善保管裝置並定期匯出備份。您可以透過瀏覽器設定管理或刪除網站儲存資料，也可以依瀏覽器提供的功能管理 Cookie；停用或限制第三方 Cookie 可能影響部分分析或廣告功能。",
+  privacySec5Text: "任務、計時暫存和匯出檔案均為明文。請保護裝置並定期備份。",
   privacySec6Title: "6. 政策更新與聯絡",
   privacySec6Text:
     "本政策可能因產品功能或適用規範變更而更新。更新版本會發布於本頁面，並更新最後修訂日期。",
 
-  confirmLeaveTimer:
-    "目前有尚未結束的計時紀錄，確定要離開計時器頁面嗎？計時不會自動儲存。",
+  confirmLeaveTimer: "任務正在計時中，切換頁面後會繼續計時。確定要切換嗎？",
+  confirmLeavePaused: "計時已暫停，紀錄尚未儲存。切換頁面後會保留暫停狀態，確定要切換嗎？",
 };

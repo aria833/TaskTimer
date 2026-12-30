@@ -6,11 +6,13 @@ import { state } from "./state.js";
 import { showToast } from "./utils.js";
 import {
   renderAll,
+  renderTaskAccordion,
+  blockUnfinishedTaskChange,
   selectMainTask,
   selectSubtask,
   selectModalParent,
 } from "./render.js";
-import { saveAllTasksToDB } from "./db.js";
+import { commitTasks, loadTasks } from "./store.js";
 import { getLangDict } from "./config/i18n.js";
 
 // 主任務 & 子任務 CRUD 與狀態切換
@@ -19,7 +21,7 @@ export async function addMainTask(title) {
   if (!cleanTitle) return false;
 
   const langDict = getLangDict();
-  const currentTasks = state.tasks;
+  const currentTasks = structuredClone(state.tasks);
 
   const isDuplicate = currentTasks.some((t) => t.title === cleanTitle);
   if (isDuplicate) {
@@ -37,14 +39,11 @@ export async function addMainTask(title) {
     subtasks: [],
   });
 
+  if (!(await commitTasks(currentTasks))) return false;
   if (!state.currentMainTaskId) {
     state.currentMainTaskId = newId;
     state.currentSubtaskId = null;
     state.modalSelectedParentId = newId;
-  }
-
-  if (saveAllTasksToDB) {
-    await saveAllTasksToDB(currentTasks);
   }
 
   const addSuccessPrefix =
@@ -57,7 +56,7 @@ export async function addMainTask(title) {
 }
 
 export async function updateMainTask(taskId) {
-  const currentTasks = state.tasks;
+  const currentTasks = structuredClone(state.tasks);
   const task = currentTasks.find((t) => t.id === taskId);
   if (!task) return;
 
@@ -106,11 +105,11 @@ export async function updateMainTask(taskId) {
       return;
     }
 
-    task.title = cleanTitle;
-
-    if (saveAllTasksToDB) {
-      await saveAllTasksToDB(currentTasks);
-    }
+    const draft = structuredClone(state.tasks);
+    const target = draft.find((t) => t.id === taskId);
+    if (!target) return;
+    target.title = cleanTitle;
+    if (!(await commitTasks(draft))) return;
 
     showToast(langDict?.toastUpdateMainTaskSuccess || "主任務名稱修改成功！");
 
@@ -120,7 +119,8 @@ export async function updateMainTask(taskId) {
 }
 
 export async function deleteMainTask(taskId) {
-  const currentTasks = state.tasks;
+  if (taskId === state.currentMainTaskId && blockUnfinishedTaskChange()) return;
+  const currentTasks = structuredClone(state.tasks);
   const task = currentTasks.find((t) => t.id === taskId);
   const taskTitle = task ? task.title : "";
   const langDict = getLangDict();
@@ -136,20 +136,10 @@ export async function deleteMainTask(taskId) {
   if (!isConfirmed) return;
 
   const updatedTasks = currentTasks.filter((t) => t.id !== taskId);
-  window.tasks = updatedTasks;
-  if (typeof state.tasks !== "undefined") state.tasks = updatedTasks;
-
-  if (state.currentMainTaskId === taskId) {
-    state.currentMainTaskId = updatedTasks[0]?.id || null;
-    state.currentSubtaskId =
-      updatedTasks[0]?.subtasks.find((s) => s.status !== "completed")?.id ||
-      updatedTasks[0]?.subtasks[0]?.id ||
-      null;
+  if (!(await commitTasks(updatedTasks))) return;
+  if (state.currentMainTaskId === taskId) loadTasks(updatedTasks);
+  if (state.modalSelectedParentId === taskId) {
     state.modalSelectedParentId = state.currentMainTaskId;
-  }
-
-  if (saveAllTasksToDB) {
-    await saveAllTasksToDB(updatedTasks);
   }
 
   const deleteToastPrefix =
@@ -165,7 +155,7 @@ export async function addSubtask(parentTaskId, title) {
   if (!cleanTitle) return false;
 
   const langDict = getLangDict();
-  const currentTasks = state.tasks;
+  const currentTasks = structuredClone(state.tasks);
 
   const parentTask = currentTasks.find((t) => t.id === parentTaskId);
   if (!parentTask) return false;
@@ -187,12 +177,9 @@ export async function addSubtask(parentTaskId, title) {
     records: [],
   });
 
+  if (!(await commitTasks(currentTasks))) return false;
   if (state.currentMainTaskId === parentTaskId && !state.currentSubtaskId) {
     state.currentSubtaskId = newSubId;
-  }
-
-  if (saveAllTasksToDB) {
-    await saveAllTasksToDB(currentTasks);
   }
 
   const addSuccessPrefix =
@@ -205,7 +192,7 @@ export async function addSubtask(parentTaskId, title) {
 }
 
 export async function updateSubtask(parentTaskId, subtaskId) {
-  const currentTasks = state.tasks;
+  const currentTasks = structuredClone(state.tasks);
   const parentTask = currentTasks.find((t) => t.id === parentTaskId);
   if (!parentTask) return;
 
@@ -268,11 +255,11 @@ export async function updateSubtask(parentTaskId, subtaskId) {
       return;
     }
 
-    subtask.title = cleanTitle;
-
-    if (saveAllTasksToDB) {
-      await saveAllTasksToDB(currentTasks);
-    }
+    const draft = structuredClone(state.tasks);
+    const target = draft.find((t) => t.id === parentTaskId)?.subtasks.find((s) => s.id === subtaskId);
+    if (!target) return;
+    target.title = cleanTitle;
+    if (!(await commitTasks(draft))) return;
 
     showToast(langDict?.toastUpdateSubtaskSuccess || "子任務名稱修改成功！");
 
@@ -282,7 +269,8 @@ export async function updateSubtask(parentTaskId, subtaskId) {
 }
 
 export async function changeSubtaskStatus(parentTaskId, subtaskId, newStatus) {
-  const parentTask = state.tasks.find((t) => t.id === parentTaskId);
+  const currentTasks = structuredClone(state.tasks);
+  const parentTask = currentTasks.find((t) => t.id === parentTaskId);
   if (!parentTask) return;
 
   const sub = parentTask.subtasks.find((s) => s.id === subtaskId);
@@ -290,15 +278,24 @@ export async function changeSubtaskStatus(parentTaskId, subtaskId, newStatus) {
 
   if (sub.status === newStatus) return;
 
+  if (
+    newStatus === "completed" &&
+    subtaskId === state.currentSubtaskId &&
+    blockUnfinishedTaskChange()
+  ) {
+    renderTaskAccordion(true);
+    return;
+  }
+
   sub.status = newStatus;
+  if (!(await commitTasks(currentTasks))) {
+    renderTaskAccordion(true);
+    return;
+  }
 
   if (state.currentSubtaskId === subtaskId && sub.status === "completed") {
     const nextSub = parentTask.subtasks.find((s) => s.status !== "completed");
     state.currentSubtaskId = nextSub ? nextSub.id : null;
-  }
-
-  if (saveAllTasksToDB) {
-    await saveAllTasksToDB(state.tasks);
   }
 
   const langDict = getLangDict();
@@ -319,7 +316,8 @@ export async function changeSubtaskStatus(parentTaskId, subtaskId, newStatus) {
 }
 
 export async function deleteSubtask(parentTaskId, subtaskId) {
-  const currentTasks = state.tasks;
+  if (subtaskId === state.currentSubtaskId && blockUnfinishedTaskChange()) return;
+  const currentTasks = structuredClone(state.tasks);
 
   const parentTask = currentTasks.find((t) => t.id === parentTaskId);
   if (!parentTask) return;
@@ -339,16 +337,13 @@ export async function deleteSubtask(parentTaskId, subtaskId) {
 
   parentTask.subtasks = parentTask.subtasks.filter((s) => s.id !== subtaskId);
 
+  if (!(await commitTasks(currentTasks))) return false;
   if (
     typeof state.currentSubtaskId !== "undefined" &&
     state.currentSubtaskId === subtaskId
   ) {
     const nextSub = parentTask.subtasks.find((s) => s.status !== "completed");
     state.currentSubtaskId = nextSub ? nextSub.id : null;
-  }
-
-  if (saveAllTasksToDB) {
-    await saveAllTasksToDB(currentTasks);
   }
 
   const deletePrefix = langDict?.toastDeleteSubtaskPrefix || "已刪除子任務「";
@@ -359,7 +354,7 @@ export async function deleteSubtask(parentTaskId, subtaskId) {
 }
 
 export async function editRecordNote(taskId, subtaskId, recordId) {
-  const currentTasks = state.tasks;
+  const currentTasks = structuredClone(state.tasks);
 
   const task = currentTasks.find((t) => t.id === taskId);
   const sub = task?.subtasks.find((s) => s.id === subtaskId);
@@ -374,10 +369,7 @@ export async function editRecordNote(taskId, subtaskId, recordId) {
   if (newNote === null) return;
 
   record.note = newNote.trim();
-
-  if (saveAllTasksToDB) {
-    await saveAllTasksToDB(currentTasks);
-  }
+  if (!(await commitTasks(currentTasks))) return;
 
   showToast(langDict?.toastUpdateNoteSuccess || "備註修改成功！");
 
@@ -385,7 +377,7 @@ export async function editRecordNote(taskId, subtaskId, recordId) {
 }
 
 export async function deleteRecord(taskId, subtaskId, recordId) {
-  const currentTasks = state.tasks;
+  const currentTasks = structuredClone(state.tasks);
 
   const task = currentTasks.find((t) => t.id === taskId);
   const sub = task?.subtasks.find((s) => s.id === subtaskId);
@@ -400,23 +392,33 @@ export async function deleteRecord(taskId, subtaskId, recordId) {
   if (!isConfirmed) return;
 
   sub.records = sub.records.filter((r) => r.id !== recordId);
-
-  if (saveAllTasksToDB) {
-    await saveAllTasksToDB(currentTasks);
-  }
+  if (!(await commitTasks(currentTasks))) return;
 
   showToast(langDict?.toastDeleteRecordSuccess || "已刪除計時紀錄", true);
 
   renderAll();
 }
 
-window.updateMainTask = updateMainTask;
-window.deleteMainTask = deleteMainTask;
-window.updateSubtask = updateSubtask;
-window.deleteSubtask = deleteSubtask;
-window.changeSubtaskStatus = changeSubtaskStatus;
-window.editRecordNote = editRecordNote;
-window.deleteRecord = deleteRecord;
-window.selectMainTask = selectMainTask;
-window.selectSubtask = selectSubtask;
-window.selectModalParent = selectModalParent;
+// Dispatch only known actions. Task identifiers are data, never executable source.
+const actions = new Map(Object.entries({
+  updateMainTask, deleteMainTask, updateSubtask, deleteSubtask,
+  editRecordNote, deleteRecord, selectMainTask, selectSubtask, selectModalParent,
+}));
+
+document.addEventListener("click", (event) => {
+  const control = event.target.closest("button[data-action], a[data-action]");
+  if (!control) return;
+  event.preventDefault();
+  const { action, task, sub, rec } = control.dataset;
+  const args = [task, sub, rec].filter((value) => value !== undefined);
+  actions.get(action)?.(...args);
+});
+
+document.addEventListener("change", (event) => {
+  const control = event.target;
+  if (!control.matches('select[data-action="changeSubtaskStatus"]')) return;
+  const { task, sub } = control.dataset;
+  if (Object.hasOwn(state.STATUS_MAP, control.value)) {
+    changeSubtaskStatus(task, sub, control.value);
+  }
+});

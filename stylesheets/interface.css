@@ -1,0 +1,232 @@
+:root {
+  --action-ink: #084db8;
+}
+[data-bs-theme="dark"] {
+  --action-ink: #97c3ff;
+}
+:is(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid var(--action-ink) !important;
+  outline-offset: 2px;
+}
+:is(.text-primary, .btn-noborder, .btn-link:not(.text-reset)) {
+  color: var(--action-ink) !important;
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--action-ink);
+  --bs-btn-border-color: var(--action-ink);
+}
+[data-bs-theme="dark"] .btn-outline-secondary {
+  --bs-btn-color: #cbd3dd;
+}
+[data-bs-theme="dark"] .btn-outline-danger {
+  --bs-btn-color: #ff9ea9;
+}
+footer.text-body-tertiary {
+  color: var(--bs-secondary-color) !important;
+}
+#first-task {
+  padding: clamp(1.25rem, 5vw, 3.5rem) !important;
+}
+#first-task :is(input, button), #list-tab button,
+#timer-workspace button[data-bs-toggle="modal"] {
+  min-height: 44px;
+}
+#first-task input {
+  max-width: 36rem;
+}
+#timer-display {
+  font-variant-numeric: tabular-nums;
+}
+.current-path p, .subtask-name p, .toast-body, .accordion-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#actionToast {
+  max-width: calc(100vw - 2rem);
+}
+.toast-container {
+  max-width: 100vw;
+}
+#list-tab, .accordion {
+  overflow: visible;
+}
+#list-tab button:focus-visible {
+  z-index: 2;
+}
+@media (max-width: 767.98px) {
+  body:has(#list-tab) {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+  html {
+    scroll-padding-bottom: 6rem;
+  }
+  #list-tab {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1030;
+    margin: 0 !important;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    gap: 4px;
+    background: var(--bs-body-bg);
+    border-top: 1px solid var(--bs-border-color);
+    border-radius: 0;
+  }
+  #list-tab button {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    border: 0;
+    border-radius: 8px;
+    padding: 6px 0;
+    font-size: .8125rem;
+  }
+  #list-tab i {
+    margin: 0 !important;
+    font-size: 1.125rem;
+  }
+  .toast-container.bottom-0 {
+    bottom: calc(4.5rem + env(safe-area-inset-bottom)) !important;
+  }
+  .current-path {
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .current-path > i, .current-path > p:first-child {
+    display: none;
+  }
+  .current-path p {
+    max-width: 100%;
+    font-size: .875rem;
+  }
+  #current-subtask-name {
+    font-weight: 600;
+    color: var(--bs-body-color);
+  }
+  #timer-workspace > .bg-body, .task-actions {
+    padding: 1rem !important;
+  }
+  #timer-display {
+    font-size: clamp(1.75rem, 12vw, 4rem);
+  }
+  #timer-controls .btn {
+    font-size: 1rem;
+    min-height: 46px;
+  }
+  #btn-group-active:not(.d-none) {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .task-actions .btn {
+    display: grid;
+    place-items: center;
+    font-size: .875rem;
+    padding-inline: .5rem;
+  }
+  .subtask-row, .subtask-name {
+    flex-direction: column;
+    gap: .5rem;
+  }
+  .subtask-row > div:first-child {
+    max-width: 100%;
+    margin-left: 0 !important;
+  }
+  .subtask-name {
+    align-items: flex-start !important;
+  }
+  .subtask-actions {
+    align-self: flex-end;
+  }
+  .modal .btn, .accordion .btn, .form-select, .dropdown-item,
+  .navbar-toggler, .dropdown > button, .form-check-label {
+    min-height: 44px;
+  }
+  .form-check-label {
+    display: inline-flex;
+    align-items: center;
+  }
+  .accordion .btn-sm, .modal .btn-sm {
+    min-width: 44px;
+  }
+  .modal-footer {
+    gap: 4px;
+  }
+  .modal-footer .btn {
+    flex: 1 1 auto;
+  }
+  .form-control, .form-select {
+    font-size: 1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (min-width: 992px) {
+  #btn-export-csv {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 767.98px) {
+  .subtask-row .card-body {
+    padding: .75rem;
+  }
+  .subtask-row .collapse {
+    margin-right: 0 !important;
+  }
+  .subtask-row .card-body .d-flex {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .subtask-row .card-body .badge {
+    white-space: normal;
+  }
+  .subtask-row .btn-noborder {
+    flex-shrink: 1;
+    text-align: start;
+  }
+  .modal .btn-close {
+    min-width: 28px;
+    min-height: 28px;
+  }
+}
+
+.focused header, .focused footer, .focused #list-tab, .focused #side-panel,
+.focused .timer-options, .focused #list-timer > .text-muted,
+.focused [data-i18n="noteInfo"] {
+  display: none !important;
+}
+.focused main {display: grid; align-items: center; min-height: 100dvh}
+.focused .col-md-3 {display: none}
+.focused .col-md-9 {margin: auto; min-height: 0}
+.focused #clock-panel {border: 0 !important; box-shadow: none !important; background: transparent !important}
+.focused .clock-tools {justify-content: center !important; margin-top: 1rem}
+.focused #timer-display {font-size: min(14vw, 7rem)}
+.focused {padding-bottom: 0 !important}
+@media (min-width: 768px) and (max-width: 991.98px) {
+  #list-tab button {font-size: .875rem; padding-inline: .6rem}
+}
+
+/* Keep the footer in place until the initial IndexedDB lookup selects a view. */
+body:has(#first-task[hidden] + #timer-workspace[hidden]) :is(footer, #list-timer > .text-muted) {
+  visibility: hidden;
+}
+
+#languageSelect, #select-idle-time {width: auto}
+.dropdown.w-100, .subtask-row > div {min-width: 0}
+.toast-container {z-index: 1100}
+.subtask-name select {
+  width: auto;
+  cursor: pointer;
+  font-size: .8rem;
+  background-size: 8px 8px;
+  background-position: right .4rem center;
+}
+#password-dialog {max-width: min(92vw, 28rem)}
+#password-dialog::backdrop {background: rgb(0 0 0 / .5)}
+.partner-frame { display: block; border: 0; width: 100%; flex-shrink: 0; }

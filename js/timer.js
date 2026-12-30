@@ -2,11 +2,13 @@
 // 計時器核心倒數與狀態邏輯：timer.js
 // ==========================================
 
-import { state } from "./state.js";
+import { localDay } from "./dates.js";
+import { paintClock, setFocusMode } from "./focus.js";
+import { state, hasUnfinishedSession } from "./state.js";
 import { dom } from "./dom.js";
 import { formatTime, getCalculatedSeconds, showToast } from "./utils.js";
 import { renderAll } from "./render.js";
-import { saveAllTasksToDB } from "./db.js";
+import { commitTasks } from "./store.js";
 import { getLangDict } from "./config/i18n.js";
 
 // 閒置偵測與離線狀態控制
@@ -44,24 +46,26 @@ export function resetIdleTimer() {
   // 只有在「計時進行中」時才觸發閒置倒數
   if (!state.isRunning) return;
 
-  const idleMs = state.idleMinutes * 60 * 1000;
-  state.idleTimer = setTimeout(() => {
-    onUserIdle();
-  }, idleMs);
+  state.idleLastActivityAt = Date.now();
+  scheduleIdleCheck(state.idleMinutes * 60000);
 }
 
 export function initIdleDetector() {
-  const userEvents = ["mousemove", "keydown", "click", "scroll", "touchstart"];
-
-  userEvents.forEach((evt) => {
-    window.addEventListener(evt, () => resetIdleTimer(), { passive: true });
+  for (const event of ["pointermove", "pointerdown", "keydown", "wheel", "scroll", "touchstart"]) {
+    window.addEventListener(event, resetIdleTimer, { passive: true });
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden || !state.isRunning || state.idlePromptOpen) return;
+    const remaining = state.idleMinutes * 60000 - (Date.now() - state.idleLastActivityAt);
+    if (remaining <= 0) onUserIdle();
+    else scheduleIdleCheck(remaining);
   });
-
-  resetIdleTimer();
 }
 
 export function onUserIdle() {
-  if (state.isRunning) togglePauseTimer();
+  if (!state.isRunning || state.idlePromptOpen) return;
+  state.idlePromptOpen = true;
+  togglePauseTimer();
 
   const langDict = getLangDict();
 
@@ -71,11 +75,11 @@ export function onUserIdle() {
       : `您已經閒置超過 ${state.idleMinutes} 分鐘囉，要幫您結束並儲存當前這筆任務計時嗎？`,
   );
 
+  state.idlePromptOpen = false;
   if (confirmStop) {
     stopTimer();
   } else {
     togglePauseTimer();
-    resetIdleTimer();
   }
 }
 
@@ -87,6 +91,7 @@ export function initNetworkStatusListener() {
 }
 
 export function updateNetworkStatus(isOnline) {
+  const langDict = getLangDict();
   if (!isOnline) {
     showToast(
       langDict.toastOffline ||
@@ -107,9 +112,17 @@ export function updateNetworkStatus(isOnline) {
   }
 }
 
+// Align updates to elapsed seconds instead of rewriting the DOM five times per second.
+function tick() {
+  paintClock();
+  if (!state.isRunning) return;
+  const elapsed = state.elapsedTime + Date.now() - state.startTime;
+  state.timerInterval = setTimeout(tick, 1000 - (elapsed % 1000));
+}
+
 // 計時器核心邏輯
 export function startTimer() {
-  if (state.isRunning) return;
+  if (state.saving || hasUnfinishedSession()) return;
 
   const currentTask = state.tasks.find((t) => t.id === state.currentMainTaskId);
   const currentSub = currentTask?.subtasks.find(
@@ -117,22 +130,21 @@ export function startTimer() {
   );
   if (!currentSub || currentSub.status === "completed") return;
 
+  state.sessionId = "rec-" + (crypto.randomUUID?.() ?? crypto.getRandomValues(new Uint32Array(4)).join("-"));
+  state.sessionTitles = { task: currentTask.title, sub: currentSub.title };
   state.isRunning = true;
   state.startTime = Date.now();
 
+  updatePauseButton();
   if (dom.btnStart) dom.btnStart.classList.add("d-none");
   if (dom.btnGroupActive) dom.btnGroupActive.classList.remove("d-none");
 
-  state.timerInterval = setInterval(() => {
-    const totalSeconds = getCalculatedSeconds();
-    if (dom.timerDisplay)
-      dom.timerDisplay.textContent = formatTime(totalSeconds);
-  }, 200);
+  tick();
 
   resetIdleTimer();
 }
 
-function updatePauseButton() {
+export function updatePauseButton() {
   if (!dom.btnPause) return;
 
   const langDict = getLangDict();
@@ -160,7 +172,7 @@ export function togglePauseTimer() {
   if (state.isRunning) {
     state.elapsedTime += Date.now() - state.startTime;
 
-    clearInterval(state.timerInterval);
+    clearTimeout(state.timerInterval);
     clearTimeout(state.idleTimer);
 
     state.isRunning = false;
@@ -168,18 +180,13 @@ export function togglePauseTimer() {
     state.isRunning = true;
     state.startTime = Date.now();
 
-    state.timerInterval = setInterval(() => {
-      const totalSeconds = getCalculatedSeconds();
-
-      if (dom.timerDisplay) {
-        dom.timerDisplay.textContent = formatTime(totalSeconds);
-      }
-    }, 200);
+    tick();
 
     resetIdleTimer();
   }
 
   updatePauseButton();
+  paintClock();
 }
 
 export function stopTimer() {
@@ -190,9 +197,11 @@ export function stopTimer() {
     return;
   }
 
-  clearInterval(state.timerInterval);
+  clearTimeout(state.timerInterval);
   clearTimeout(state.idleTimer);
   state.isRunning = false;
+  state.elapsedTime = state.currentSessionSeconds * 1000;
+  paintClock();
 
   if (dom.modalFocusTime) {
     dom.modalFocusTime.textContent = formatTime(
@@ -211,6 +220,7 @@ export function stopTimer() {
 }
 
 export function discardSession() {
+  if (state.saving) return;
   if (dom.saveTimerModal) dom.saveTimerModal.hide();
 
   resetTimerUI();
@@ -225,43 +235,57 @@ export function discardSession() {
 }
 
 export async function saveSession() {
-  const currentTask = state.tasks.find((t) => t.id === state.currentMainTaskId);
-  const currentSub = currentTask?.subtasks.find(
-    (s) => s.id === state.currentSubtaskId,
-  );
+  if (state.saving || state.currentSessionSeconds < 1) return;
+  const draft = structuredClone(state.tasks);
+  let currentTask = draft.find((t) => t.id === state.currentMainTaskId);
+  let currentSub = currentTask?.subtasks.find((s) => s.id === state.currentSubtaskId);
+  const missing = !currentSub;
+  if (missing) {
+    if (!state.sessionTitles || !confirm(getLangDict().missingTarget)) return;
+    currentSub = {
+      id: "sub-" + state.sessionId,
+      title: state.sessionTitles.sub,
+      status: "in_progress",
+      records: [],
+    };
+    currentTask = {
+      id: "task-" + state.sessionId,
+      title: state.sessionTitles.task,
+      subtasks: [currentSub],
+    };
+    draft.push(currentTask);
+  }
 
-  if (currentSub) {
-    if (dom.modalIsCompleted && dom.modalIsCompleted.checked) {
-      currentSub.status = "completed";
-    } else if (currentSub.status === "not_started") {
-      currentSub.status = "in_progress";
-    }
+  if (currentSub.records.some((r) => r.id === state.sessionId)) {
+    discardSession();
+    return;
+  }
+  if (dom.modalIsCompleted && dom.modalIsCompleted.checked) {
+    currentSub.status = "completed";
+  } else if (currentSub.status === "not_started") {
+    currentSub.status = "in_progress";
+  }
 
-    if (!currentSub.records) currentSub.records = [];
-    const sessionMinutes = Math.max(
-      1,
-      Math.round(state.currentSessionSeconds / 60),
-    );
-    currentSub.records.push({
-      id: `rec-${Date.now()}`,
-      timeRange: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-      durationMinutes: sessionMinutes,
-      note: dom.modalNote ? dom.modalNote.value.trim() : "",
-    });
+  if (!currentSub.records) currentSub.records = [];
+  currentSub.records.push({
+    id: state.sessionId ?? `rec-${Date.now()}`,
+    day: localDay(new Date()),
+    timeRange: new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+    durationSeconds: state.currentSessionSeconds,
+    note: dom.modalNote ? dom.modalNote.value.trim() : "",
+  });
 
-    if (currentSub.status === "completed") {
-      const nextSub = currentTask.subtasks.find(
-        (s) => s.status !== "completed",
-      );
-      state.currentSubtaskId = nextSub ? nextSub.id : null;
-    }
-
-    if (saveAllTasksToDB) {
-      await saveAllTasksToDB(state.tasks);
-    }
+  if (!(await commitTasks(draft))) return;
+  if (missing) {
+    state.currentMainTaskId = state.modalSelectedParentId = currentTask.id;
+    state.currentSubtaskId = currentSub.id;
+  }
+  if (currentSub.status === "completed") {
+    state.currentSubtaskId =
+      currentTask.subtasks.find((s) => s.status !== "completed")?.id ?? null;
   }
 
   if (dom.saveTimerModal) dom.saveTimerModal.hide();
@@ -276,14 +300,17 @@ export async function saveSession() {
 }
 
 export function resetTimerUI() {
-  clearInterval(state.timerInterval);
+  clearTimeout(state.timerInterval);
   clearTimeout(state.idleTimer);
   state.isRunning = false;
   state.startTime = Date.now();
   state.elapsedTime = 0;
   state.currentSessionSeconds = 0;
+  state.sessionId = null;
+  state.sessionTitles = null;
 
-  if (dom.timerDisplay) dom.timerDisplay.textContent = formatTime(0);
+  setFocusMode(false);
+  paintClock();
   if (dom.btnStart) dom.btnStart.classList.remove("d-none");
   if (dom.btnGroupActive) dom.btnGroupActive.classList.add("d-none");
 
@@ -300,5 +327,68 @@ export function resetTimerUI() {
 
     dom.btnPause.classList.remove("btn-primary");
     dom.btnPause.classList.add("btn-warning");
+  }
+}
+
+// Snapshot on exit. Each tab keeps its own record, and closed time is excluded.
+const recoveryPrefix = "tasktimer:paused:";
+
+function snapshot() {
+  const pending = state.currentSessionSeconds > 0;
+  return {
+    titles: state.sessionTitles,
+    task: state.currentMainTaskId,
+    sub: state.currentSubtaskId,
+    elapsed: pending ? state.currentSessionSeconds * 1000 :
+      state.elapsedTime + (state.isRunning ? Date.now() - state.startTime : 0),
+    note: (pending ? dom.modalNote : dom.mainNoteInput)?.value ?? "",
+    completed: pending && dom.modalIsCompleted?.checked,
+  };
+}
+
+window.addEventListener("pagehide", event => {
+  if (event.persisted || !hasUnfinishedSession()) return;
+  localStorage.setItem(recoveryPrefix + state.sessionId, JSON.stringify(snapshot()));
+});
+
+export async function restoreTimer() {
+  const key = Object.keys(localStorage).find((k) => k.startsWith(recoveryPrefix));
+  if (!key) return;
+  let snapshot;
+  try {
+    snapshot = JSON.parse(localStorage.getItem(key));
+    if (snapshot?.format === "TaskTimer-v1") {
+      const { readLegacy } = await import("./legacy.js");
+      snapshot = await readLegacy(snapshot, "recovery:" + key.slice(recoveryPrefix.length));
+      if (!snapshot) return;
+    }
+  } catch {
+    if (window.confirm(getLangDict().discardDamaged)) localStorage.removeItem(key);
+    return;
+  }
+  const task = state.tasks.find((t) => t.id === snapshot?.task);
+  const sub = task?.subtasks.find((s) => s.id === snapshot.sub);
+  const id = key.slice(recoveryPrefix.length);
+  if (!/^rec-[\w-]{1,100}$/.test(id) || typeof snapshot?.titles?.task !== "string" ||
+      typeof snapshot.titles.sub !== "string" || typeof snapshot.note !== "string" ||
+      !Number.isSafeInteger(snapshot.elapsed) || !(snapshot.elapsed > 0) || sub?.records.some((r) => r.id === id)) {
+    localStorage.removeItem(key);
+    return;
+  }
+  state.sessionId = id;
+  state.sessionTitles = snapshot.titles;
+  state.currentMainTaskId = state.modalSelectedParentId = snapshot.task;
+  state.currentSubtaskId = snapshot.sub;
+  state.elapsedTime = snapshot.elapsed;
+  dom.mainNoteInput.value = snapshot.note;
+  dom.timerDisplay.textContent = formatTime(getCalculatedSeconds());
+  dom.btnStart.classList.add("d-none");
+  dom.btnGroupActive.classList.remove("d-none");
+  updatePauseButton();
+  localStorage.removeItem(key);
+  showToast(getLangDict().recovered);
+  if (snapshot.completed) {
+    stopTimer();
+    dom.modalIsCompleted.checked = true;
   }
 }

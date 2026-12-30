@@ -2,7 +2,8 @@
 // 事件監聽器綁定與指派：events.js
 // ==========================================
 
-import { state } from "./state.js";
+import { initFocus } from "./focus.js";
+import { state, hasUnfinishedSession } from "./state.js";
 import { dom } from "./dom.js";
 import { formatTime, getCalculatedSeconds, showToast } from "./utils.js";
 import {
@@ -10,15 +11,17 @@ import {
   initNetworkStatusListener,
   resetIdleTimer,
   startTimer,
+  restoreTimer,
   togglePauseTimer,
+  updatePauseButton,
   stopTimer,
   discardSession,
   saveSession,
-  resetTimerUI,
 } from "./timer.js";
 import { addMainTask, addSubtask } from "./task.js";
-import { renderAll } from "./render.js";
-import { getAllTasksFromDB, saveAllTasksToDB } from "./db.js";
+import { renderAll, renderTaskAccordion } from "./render.js";
+import { getAllTasksFromDB } from "./db.js";
+import { commitTasks, loadTasks, watchTasks } from "./store.js";
 import { getLangDict } from "./config/i18n.js";
 
 // 事件監聽綁定與非同步初始化 (initApp)
@@ -31,42 +34,33 @@ if (dom.btnDiscardSession)
 if (dom.btnSaveSession)
   dom.btnSaveSession.addEventListener("click", saveSession);
 
-// 判斷是否有尚未結束的計時
-function hasUnfinishedSession() {
-  return (
-    state.isRunning || state.elapsedTime > 0 || state.currentSessionSeconds > 0
-  );
+document.getElementById("languageSelect")?.addEventListener("change", () => {
+  if (hasUnfinishedSession()) queueMicrotask(updatePauseButton);
+});
+
+const desktopNav = window.matchMedia("(min-width: 768px)");
+function orientNav() {
+  document.getElementById("list-tab").setAttribute("aria-orientation", desktopNav.matches ? "vertical" : "horizontal");
 }
+desktopNav.addEventListener("change", orientNav);
+orientNav();
 
-const tabList = document.querySelector("#list-tab");
+document.getElementById("list-timer-list").addEventListener("hide.bs.tab", (event) => {
+  if (!hasUnfinishedSession()) return;
+  const dict = getLangDict();
+  const message = state.isRunning ? dict.confirmLeaveTimer : dict.confirmLeavePaused;
+  if (!window.confirm(message)) {
+    event.preventDefault();
+    event.currentTarget.focus();
+  }
+});
 
-if (tabList) {
-  tabList.addEventListener("show.bs.tab", (event) => {
-    const targetTab = event.target;
-
-    const isTimerTab =
-      targetTab?.getAttribute("data-bs-target") === "#list-timer";
-
-    const timerTab = document.querySelector("#list-timer-list");
-
-    const isLeavingTimer =
-      timerTab?.classList.contains("active") && !isTimerTab;
-
-    if (isLeavingTimer && hasUnfinishedSession()) {
-      const langDict = getLangDict();
-
-      const message =
-        langDict?.confirmLeaveTimer ||
-        "目前有尚未結束的計時紀錄，確定要離開計時頁面嗎？計時將不會儲存。";
-
-      if (!window.confirm(message)) {
-        event.preventDefault();
-      } else {
-        resetTimerUI();
-      }
-    }
+document.querySelectorAll("#list-tab button").forEach((tab) => {
+  tab.addEventListener("shown.bs.tab", () => {
+    window.scrollTo(0, 0);
+    if (tab.id === "list-tasks-list") renderTaskAccordion();
   });
-}
+});
 
 // 關閉或重新整理瀏覽器前提醒。瀏覽器會顯示自己的通用確認訊息。
 window.addEventListener("beforeunload", (event) => {
@@ -160,83 +154,69 @@ if (dom.listBtnConfirmAddSubtask && dom.listInputNewSubtaskName) {
   });
 }
 
-// 閒置提醒：切回頁面時重新檢查
-const userEvents = [
-  "pointermove",
-  "pointerdown",
-  "keydown",
-  "wheel",
-  "scroll",
-  "touchstart",
-];
-
-userEvents.forEach((evt) => {
-  window.addEventListener(evt, resetIdleTimer, {
-    passive: true,
-  });
-});
-
-// 閒置提醒：切回頁面時重新檢查
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden || !state.isRunning || state.idlePromptOpen) {
-    return;
-  }
-
-  const idleMs = Math.max(1, Number(state.idleMinutes) || 45) * 60 * 1000;
-
-  const elapsedIdleMs = Date.now() - (state.idleLastActivityAt || Date.now());
-
-  if (elapsedIdleMs >= idleMs) {
-    clearTimeout(state.idleTimer);
-    state.idleTimer = null;
-    onUserIdle();
-  } else {
-    scheduleIdleCheck(idleMs - elapsedIdleMs);
-  }
-});
-
 // 應用程式初始化（連線 IndexedDB、閒置監聽、離線監控）
 export async function initApp() {
   try {
+    initFocus();
     initIdleDetector();
     initNetworkStatusListener();
 
-    if (getAllTasksFromDB) {
-      const savedTasks = await getAllTasksFromDB();
-
-      if (savedTasks && savedTasks.length > 0) {
-        state.tasks = savedTasks;
-        window.tasks = state.tasks;
-      } else if (saveAllTasksToDB) {
-        // 若 DB 無資料，將初始 Demo 資料寫入
-        await saveAllTasksToDB(state.tasks);
-      }
-    }
-
-    window.tasks = state.tasks;
-
-    state.currentMainTaskId = state.tasks[0]?.id || null;
-    const currentTask = state.tasks.find(
-      (t) => t.id === state.currentMainTaskId,
-    );
-    state.currentSubtaskId =
-      currentTask?.subtasks.find((s) => s.status !== "completed")?.id ||
-      currentTask?.subtasks[0]?.id ||
-      null;
-    state.modalSelectedParentId = state.currentMainTaskId;
-  } catch (error) {
-    console.error("IndexedDB 初始化失敗：", error);
-
-    const langDict = getLangDict();
-
-    showToast(
-      langDict?.toastInitDBFailed || "本地資料載入失敗，以暫存模式運作",
-      true,
-    );
-  } finally {
+    const tasks = await getAllTasksFromDB();
+    if (!tasks) return showRetry();
+    loadTasks(tasks);
+    watchTasks();
+    await restoreTimer();
+    window.renderAll = renderAll;
     renderAll();
+    document.querySelector("main").inert = false;
+  } catch {
+    showRetry();
+    showToast(getLangDict().toastInitDBFailed, true);
   }
 }
 
-window.tasks = state.tasks;
+function showRetry() {
+  document.querySelector("main").hidden = true;
+  const retry = document.getElementById("load-retry");
+  retry.hidden = false;
+  retry.onclick = () => location.reload();
+}
+
 window.initApp = initApp;
+
+const firstTask = document.getElementById("first-task");
+firstTask?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const title = document.getElementById("first-main").value.trim();
+  const step = document.getElementById("first-sub").value.trim();
+  if (!title || state.tasks.length || state.saving) return;
+  const id = Date.now();
+  const draft = [{
+    id: `task-${id}`,
+    title,
+    subtasks: [{
+      id: `sub-${id}`,
+      title: step || getLangDict().defaultSub,
+      status: "not_started",
+      records: [],
+    }],
+  }];
+  if (!(await commitTasks(draft, true))) return;
+  firstTask.reset();
+  renderAll();
+  startTimer();
+  dom.btnPause.focus();
+});
+
+
+document.getElementById("resume-session").addEventListener("click", () => {
+  if (state.saving || !state.currentSessionSeconds) return;
+  dom.mainNoteInput.value = dom.modalNote.value;
+  state.currentSessionSeconds = 0;
+  dom.saveTimerModal.hide();
+  togglePauseTimer();
+});
+dom.saveTimerModalElement.addEventListener("hidden.bs.modal", () => {
+  if (state.isRunning) dom.btnPause.focus();
+  else if (!dom.btnStart.disabled) dom.btnStart.focus();
+});

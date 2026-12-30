@@ -3,6 +3,7 @@
 // ==========================================
 
 // 優先讀取偏好並套用至 <html>，防止畫面白光閃爍
+if (window.top !== window) document.documentElement.hidden = true;
 const savedTheme = localStorage.getItem("app_theme");
 const systemPrefersDark = window.matchMedia(
   "(prefers-color-scheme: dark)",
@@ -24,12 +25,9 @@ function applyTheme(theme) {
   }
 }
 
-// 暴露全域切換函式給 HTML onchange 觸發
-window.toggleDarkMode = function (isDark) {
-  applyTheme(isDark ? "dark" : "light");
-};
-
-// DOM 載入後確認 Switch 按鈕開關位置正確
 document.addEventListener("DOMContentLoaded", () => {
   applyTheme(currentTheme);
+  document.getElementById("darkModeToggle")?.addEventListener("change", (event) => {
+    applyTheme(event.target.checked ? "dark" : "light");
+  });
 });

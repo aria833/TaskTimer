@@ -49,45 +49,29 @@ export function getMainTaskStatus(task) {
   return "not_started";
 }
 
-export function getSubtaskTotalMinutes(subtask) {
-  if (!subtask.records || subtask.records.length === 0) return 0;
-  return subtask.records.reduce(
-    (acc, rec) => acc + (rec.durationMinutes || 0),
-    0,
-  );
+// Backups before v1.2 stored rounded minutes.
+export function recordSeconds(record) {
+  return record.durationSeconds ?? Math.round(record.durationMinutes * 60);
 }
 
-export function getMainTaskTotalMinutes(task) {
-  if (!task.subtasks || task.subtasks.length === 0) return 0;
-  return task.subtasks.reduce(
-    (acc, sub) => acc + getSubtaskTotalMinutes(sub),
-    0,
-  );
+export function getSubtaskTotalSeconds(subtask) {
+  return subtask.records.reduce((sum, rec) => sum + recordSeconds(rec), 0);
 }
 
-export function formatMinutesToReadableText(totalMinutes) {
+export function getMainTaskTotalSeconds(task) {
+  return task.subtasks.reduce((sum, sub) => sum + getSubtaskTotalSeconds(sub), 0);
+}
+
+export function formatDuration(seconds) {
   const lang = localStorage.getItem("app_lang") || "zh-TW";
-
-  const minutes = Math.max(0, parseInt(totalMinutes, 10) || 0);
-
-  if (minutes === 0) {
-    if (lang === "en") return "0m";
-    if (lang === "ja") return "0分";
-    return "0 分鐘";
-  }
-
-  const hours = Math.floor(minutes / 60);
-  const remainMins = minutes % 60;
-
-  if (hours > 0) {
-    if (lang === "en") return `${hours}h ${remainMins}m`;
-    if (lang === "ja") return `${hours}時間 ${remainMins}分`;
-    return `${hours} 小時 ${remainMins} 分鐘`;
-  }
-
-  if (lang === "en") return `${remainMins}m`;
-  if (lang === "ja") return `${remainMins}分`;
-  return `${remainMins} 分鐘`;
+  const units = {
+    en: ["h", "m", "s"],
+    ja: ["時間", "分", "秒"],
+    "zh-TW": [" 小時", " 分鐘", " 秒"],
+  }[lang] ?? ["h", "m", "s"];
+  const parts = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
+  return parts.map((value, i) => value || (!seconds && i === 2) ? value + units[i] : "")
+    .filter(Boolean).join(lang === "ja" ? "" : " ");
 }
 
 export function calculateTaskProgress(task) {

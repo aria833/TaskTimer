@@ -3,6 +3,14 @@
 // ==========================================
 
 export default {
+  legacyHint: "以前のパスワードを入力してください。変換後はタスクと計測を平文でこのブラウザに保存します。キャンセルすると元のデータを保持します。",
+  legacyTitle: "旧データの変換",
+  retry: "再読み込み",
+  discardDamaged: "未保存の計測を読み込めません。破棄しますか？保存済みのタスクには影響ありません。",
+  limits: "形式とサイズを確認してください。タスクは 1,000 件、タイトルは 512 文字、メモは 10,000 文字までです。",
+  unlockFailed: "パスワードが違うか、データが破損しています。",
+  proceed: "続ける",
+  passwordLabel: "パスワード",
   // SEO & Meta タグ
   seo: {
     index: {
@@ -28,6 +36,30 @@ export default {
   darkModeLabel: "ダークモード",
 
   //Nav
+  focusMode: "集中モード",
+  closeFocus: "集中モードを終了",
+  ready: "準備完了",
+  running: "集中中",
+  paused: "一時停止中",
+  dateLabel: "日付",
+  welcome: "今日は何に取り組みますか？",
+  hint: "タスク名を入力すると計測を開始できます。ステップは後から追加できます。",
+  create: "作成して計測を開始",
+  optional: "最初のステップ（任意）",
+  defaultSub: "最初のステップ",
+  languageLabel: "言語",
+  settingsLabel: "言語と表示設定",
+  mobileTimer: "計測",
+  mobileTask: "タスク",
+  mobileQA: "ヘルプ",
+  mobileData: "データ",
+  mobileManage: "管理",
+  mobileAdd: "追加",
+  missingTarget: "別のタブで元のタスクが削除されました。同じ名前の新しいタスクとして記録を保存しますか？",
+  conflict: "別のタブでタスクが変更されました。更新された一覧を確認して再試行してください。",
+  recovered: "前回の計測を一時停止の状態で復元しました。",
+  editMain: "メインタスクを編集",
+  deleteMain: "メインタスクを削除",
   navTimer: "タイマー",
   navTask: "タスク一覧",
   navQA: "よくある質問",
@@ -54,8 +86,7 @@ export default {
   cancel: "キャンセル",
   dropdownSubtaskBtn: "先にサブタスクを追加してください",
 
-  toastInitDBFailed:
-    "ローカルデータの読み込みに失敗しました。一時モードで動作します。",
+  toastInitDBFailed: "他のタブを閉じ、ブラウザの保存を許可して再読み込みしてください。",
   toastDuplicateTaskPrefix: "失敗：「",
   toastDuplicateTaskSuffix: "」という名前のメインタスクは既に存在します",
   toastAddMainTaskSuccessPrefix: "メインタスク「",
@@ -163,6 +194,9 @@ export default {
   downloadCSV: "CSVをダウンロード",
   statusNotStarted: "未着手",
   statusInProgress: "進行中",
+  saveFailed: "保存できませんでした。ブラウザの空き容量を確認して再試行してください。",
+  saveBusy: "保存中です。しばらくしてから再試行してください。",
+  unsavedTaskWarning: "未保存の計測があります。タイマーを停止し、記録を保存または破棄してからタスクを変更してください。",
   statusCompleted: "完了",
   unitDay: "日",
   unitHour: "時間",
@@ -183,8 +217,7 @@ export default {
 
   qaTitle2:
     "タイマーの途中で誤って「終了」を押した場合、データは失われますか？",
-  qaBody2:
-    "ご安心ください。「終了」を押すと確認画面が表示され、「記録を保存」と「今回の記録を破棄」の2つの選択肢から選べます。",
+  qaBody2: "1秒以上計測してから「終了」を押すと、再開、保存、破棄を選べます。",
 
   qaTitle3: "1秒未満の計測も記録されますか？",
   qaBody3:
@@ -195,8 +228,7 @@ export default {
     "メモ欄は任意です。そのときの集中した作業内容や具体的な進捗、振り返りなどを記録できます。入力しなくても、計測時間は正常に記録されます。",
 
   qaTitle5: "タスクや計測データはサーバーにアップロードされますか？",
-  qaBody5:
-    "いいえ。TaskTimer は Local-First（ローカルファースト）アーキテクチャを採用しています。すべてのタスク、メモ、時間記録は IndexedDB を使用してお使いのブラウザにローカル保存されます。個人情報を収集することはありません。",
+  qaBody5: "タスク、一時保存、出力ファイルは平文です。端末を保護して定期的にバックアップしてください。 メイン画面で Google Analytics と AdSense を隔離フレームに自動で読み込みます。Google は IP、ページ URL、ブラウザ情報を取得し、Cookie を使用する場合があります。タスクやメモはフレームに送信しません。",
 
   qaTitle6: "ブラウザやデバイスを変更した場合、データは残りますか？",
   qaBody6:
@@ -220,15 +252,14 @@ export default {
   //データ
   backupData: "データをバックアップ（JSON）",
   resumeData: "データを復元（JSON）",
-  privacyAlertNotice: `<strong>プライバシーとデータセキュリティに関するご注意：</strong><br/>
-      本ツールはローカルストレージ技術を使用しており、<strong>個人データをアップロードまたは収集することはありません</strong>。データはすべてブラウザ内に保存されるため、キャッシュ消去、シークレットモードの使用、端末変更を行うとデータがリセットされます。データの安全を確保するため、定期的に<strong>JSONバックアップを手動でダウンロード</strong>してください。`,
+  privacyAlertNotice: "タスク、一時保存、出力ファイルは平文です。端末を保護して定期的にバックアップしてください。",
   toastNoDataToExport: "エクスポートするタスクデータがありません！",
   toastExportCSVSuccess: "CSVバックアップのダウンロードが完了しました！",
   csvHeaderMainTask: "メインタスク名",
   csvHeaderSubtask: "サブタスク名",
   csvHeaderStatus: "ステータス",
   csvHeaderTimeRange: "計測時間帯",
-  csvHeaderDuration: "時間(分)",
+  csvHeaderDuration: "時間（秒）",
   csvHeaderNote: "メモ",
   noSubtaskText: "サブタスクなし",
   csvExportFileNamePrefix: "TaskTimer_Backup",
@@ -251,25 +282,22 @@ export default {
 
   // Privacy
   privacyTitle: "プライバシーポリシー｜TaskTimer",
-  privacyLastUpdated: "最終更新日：2026年10月11日",
+  privacyLastUpdated: "最終更新日：2026年12月30日",
   privacySec1Title: "1. ローカルデータの保存",
   privacySec1Text:
-    "TaskTimer のタスク、サブタスク、メモ、計測記録は現在のブラウザの IndexedDB に保存されます。言語、テーマ、秒数表示、無操作リマインダーなどの設定は LocalStorage に保存されます。TaskTimer がこれらのアプリデータを開発者のサーバーへ積極的にアップロードすることはありません。サイトデータの削除やブラウザ／端末の変更によりデータが失われる可能性があるため、システムデータ機能から定期的にバックアップをエクスポートしてください。",
+    "TaskTimer のタスク、サブタスク、メモ、計測記録は現在のブラウザの IndexedDB に保存されます。言語、テーマ、秒数表示、無操作リマインダーなどの設定は LocalStorage に保存されます。TaskTimer がこれらのアプリデータを開発者のサーバーへ積極的にアップロードすることはありません。サイトデータの削除やブラウザ／端末の変更によりデータが失われる可能性があるため、システムデータ機能から定期的にバックアップをエクスポートしてください。 ページを閉じる際、未保存の時間、タスク ID、メモが復元用にブラウザに一時保存されることがあります。",
   privacySec2Title: "2. アカウントと連絡先情報",
   privacySec2Text:
     "TaskTimer はアカウント登録を必要とせず、アプリ内でユーザープロフィールを作成しません。外部の連絡手段で開発者に連絡した場合、提供された連絡先情報とメッセージは問い合わせへの対応に使用します。不要な機密情報や個人情報は送信しないでください。",
   privacySec3Title: "3. Google Analytics、広告、Cookie",
-  privacySec3Text:
-    "本サイトは利用状況の測定に Google Analytics（Google tag）を、広告表示に Google AdSense を読み込みます。これらの第三者サービスは、Cookie、類似技術、または端末／ブラウザ情報を使って、アクセス状況や広告関連データを処理する場合があります。実際の取り扱いは Google のポリシーと設定に依存し、すべてのデータが完全に匿名である、または個人を識別できないことを保証するものではありません。",
+  privacySec3Text: "メイン画面で Google Analytics と AdSense を隔離フレームに自動で読み込みます。Google は IP、ページ URL、ブラウザ情報を取得し、Cookie を使用する場合があります。タスクやメモはフレームに送信しません。",
   privacySec4Title: "4. サードパーティサービスと外部リソース",
-  privacySec4Text:
-    "本サイトは Bootstrap や Bootstrap Icons などの外部リソースを第三者 CDN から読み込みます。読み込み時にブラウザから各提供者へリクエストが送信され、IP アドレスやブラウザ情報などの技術情報が提供者に伝わる場合があります。データの取り扱いは各サービスのプライバシーポリシーに従います。",
+  privacySec4Text: "Bootstrap、アイコン、フォントは当サイトから配信します。外部のアクセス解析や広告サービスへの通信時に、IP アドレスやブラウザ情報が各提供者に伝わる場合があります。",
   privacySec5Title: "5. データの安全性とユーザーの選択",
-  privacySec5Text:
-    "タスク内容と計測記録は主にブラウザ内に保存されます。端末を適切に管理し、定期的にバックアップをエクスポートしてください。ブラウザ設定からサイトデータの管理・削除や Cookie の管理ができます。第三者 Cookie を無効化または制限すると、一部の分析機能や広告機能に影響する場合があります。",
+  privacySec5Text: "タスク、一時保存、出力ファイルは平文です。端末を保護して定期的にバックアップしてください。",
   privacySec6Title: "6. ポリシーの更新と連絡",
   privacySec6Text:
     "製品機能や適用される要件の変更に応じて、本ポリシーを更新する場合があります。最新版と更新日はこのページに掲載します。",
-  confirmLeaveTimer:
-    "終了していないタイマー記録があります。タイマーページを離れますか？記録は保存されません。",
+  confirmLeaveTimer: "計測中です。ページを切り替えても計測は続きます。切り替えますか？",
+  confirmLeavePaused: "計測は一時停止中で、まだ保存されていません。一時停止のままページを切り替えますか？",
 };

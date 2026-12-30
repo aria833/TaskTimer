@@ -3,6 +3,14 @@
 // ==========================================
 
 export default {
+  legacyHint: "Enter your previous password. Tasks and sessions will be stored as plain text in this browser. Cancel to keep the original data.",
+  legacyTitle: "Convert legacy data",
+  retry: "Reload",
+  discardDamaged: "Cannot read this unfinished session. Discard it? Saved tasks will remain intact.",
+  limits: "Check format and size. Limits are 1,000 tasks, 512 characters per title and 10,000 per note.",
+  unlockFailed: "Incorrect password or damaged data.",
+  proceed: "Continue",
+  passwordLabel: "Password",
   // SEO & Meta Tags
   seo: {
     index: {
@@ -28,6 +36,30 @@ export default {
   darkModeLabel: "Dark Mode",
 
   // Nav
+  focusMode: "Focus mode",
+  closeFocus: "Exit focus",
+  ready: "Ready",
+  running: "Focusing",
+  paused: "Paused",
+  dateLabel: "Date",
+  welcome: "What will you work on today?",
+  hint: "Name a task to start the timer. You can add more steps later.",
+  create: "Create and start timer",
+  optional: "First step (optional)",
+  defaultSub: "First step",
+  languageLabel: "Language",
+  settingsLabel: "Language and appearance",
+  mobileTimer: "Timer",
+  mobileTask: "Tasks",
+  mobileQA: "Help",
+  mobileData: "Data",
+  mobileManage: "Manage",
+  mobileAdd: "Add",
+  missingTarget: "Another tab removed the original task. Save this session as a new task with the original name?",
+  conflict: "Another tab changed your tasks. Review the refreshed list and try again.",
+  recovered: "Your previous timer was restored and is paused.",
+  editMain: "Edit main task",
+  deleteMain: "Delete main task",
   navTimer: "Timer",
   navTask: "Task List",
   navQA: "Q&A",
@@ -53,7 +85,7 @@ export default {
   subTaskPlaceholder: "e.g., Practice using if statements",
   cancel: "Cancel",
   dropdownSubtaskBtn: "Please add a subtask first",
-  toastInitDBFailed: "Failed to load local data. Running in temporary mode.",
+  toastInitDBFailed: "Close other tabs, allow browser storage and reload to retry.",
   toastDuplicateTaskPrefix: 'Failed: A main task named "',
   toastDuplicateTaskSuffix: '" already exists.',
   toastAddMainTaskSuccessPrefix: 'Successfully added main task "',
@@ -163,6 +195,9 @@ export default {
   downloadCSV: "Download CSV",
   statusNotStarted: "Not Started",
   statusInProgress: "In Progress",
+  saveFailed: "Changes were not saved. Check browser storage and try again.",
+  saveBusy: "Saving. Please try again shortly.",
+  unsavedTaskWarning: "You have an unsaved timer session. Stop the timer and save or discard the session before changing tasks.",
   statusCompleted: "Completed",
   unitDay: "d",
   unitHour: "h",
@@ -183,8 +218,7 @@ export default {
 
   qaTitle2:
     'Will my data be lost if I accidentally press "End" while the timer is running?',
-  qaBody2:
-    'Don\'t worry! When you press End, a confirmation window will automatically appear with two options: "Save Record" and "Discard Record".',
+  qaBody2: "After one second, choosing End lets you resume the timer, save the session or discard it.",
 
   qaTitle3: "Will sessions shorter than 1 second be recorded?",
   qaBody3:
@@ -195,8 +229,7 @@ export default {
     "The note field is optional. You can use it to record reflections or specific progress from your session. If you leave it blank, your time will still be recorded.",
 
   qaTitle5: "Will my tasks and time records be uploaded to a server?",
-  qaBody5:
-    "No. TaskTimer uses a Local-First architecture. All tasks, notes, and time records are stored locally in your browser. We do not collect any personal information.",
+  qaBody5: "Tasks, recovery data and exports are plain text. Secure your device and back up regularly. The main page automatically loads Google Analytics and AdSense in an isolated frame. Google may receive IP, page URL and browser details and use cookies. The app does not send tasks or notes to the frame.",
 
   qaTitle6: "Will my data still be available if I switch browsers or devices?",
   qaBody6:
@@ -221,15 +254,14 @@ export default {
   //data
   backupData: "Backup Data (JSON)",
   resumeData: "Restore Data (JSON)",
-  privacyAlertNotice: `<strong>Privacy & Data Security Notice:</strong><br />
-      This tool utilizes local storage technology and <strong>will not upload or collect any of your personal data</strong>. All data stays inside your browser. Clearing cache, using incognito mode, or switching devices will reset your data. Please make sure to <strong>periodically download JSON backups manually</strong> to keep your data safe.`,
+  privacyAlertNotice: "Tasks, recovery data and exports are plain text. Secure your device and back up regularly.",
   toastNoDataToExport: "No task data available to export!",
   toastExportCSVSuccess: "CSV backup downloaded successfully!",
   csvHeaderMainTask: "Main Task Title",
   csvHeaderSubtask: "Subtask Title",
   csvHeaderStatus: "Status",
   csvHeaderTimeRange: "Time Interval",
-  csvHeaderDuration: "Duration (min)",
+  csvHeaderDuration: "Duration (seconds)",
   csvHeaderNote: "Note",
   noSubtaskText: "No Subtask",
   csvExportFileNamePrefix: "TaskTimer_Backup",
@@ -252,26 +284,23 @@ export default {
 
   // Privacy
   privacyTitle: "Privacy Policy | TaskTimer",
-  privacyLastUpdated: "Last updated: October 11, 2026",
+  privacyLastUpdated: "Last updated: December 30, 2026",
   privacySec1Title: "1. Local Data Storage",
   privacySec1Text:
-    "TaskTimer stores tasks, subtasks, notes, and timer records in the current browser’s IndexedDB. Preferences such as language, theme, seconds display, and idle reminder settings are stored in LocalStorage. TaskTimer does not actively upload this application data to a developer-operated server. Clearing website data or changing browsers/devices may erase local data, so please export backups regularly using the System Data tools.",
+    "TaskTimer stores tasks, subtasks, notes, and timer records in the current browser’s IndexedDB. Preferences such as language, theme, seconds display, and idle reminder settings are stored in LocalStorage. TaskTimer does not actively upload this application data to a developer-operated server. Clearing website data or changing browsers/devices may erase local data, so please export backups regularly using the System Data tools. When you close the page, unsaved time, task IDs and notes may be stored locally for recovery.",
   privacySec2Title: "2. Accounts and Contact Information",
   privacySec2Text:
     "TaskTimer does not require an account and does not create an in-app user profile. If you contact the developer through an external channel, the contact information and message you provide will be used to respond to that inquiry. Please do not include unnecessary sensitive or confidential information.",
   privacySec3Title: "3. Google Analytics, Advertising, and Cookies",
-  privacySec3Text:
-    "This website loads Google Analytics (Google tag) to measure website usage and Google AdSense to display ads. These third-party services may use cookies, similar technologies, or device/browser information to process visit, usage, and advertising-related data. Actual processing depends on Google’s policies and your settings; this should not be interpreted as a guarantee that all such data is fully anonymous or never identifiable.",
+  privacySec3Text: "The main page automatically loads Google Analytics and AdSense in an isolated frame. Google may receive IP, page URL and browser details and use cookies. The app does not send tasks or notes to the frame.",
   privacySec4Title: "4. Third-Party Services and External Resources",
-  privacySec4Text:
-    "The website loads external resources such as Bootstrap and Bootstrap Icons from third-party CDNs. When these resources load, your browser sends requests to the relevant providers, who may receive technical information such as your IP address and browser details. Each third-party provider handles data under its own privacy policy.",
+  privacySec4Text: "Bootstrap, icons and interface fonts are served by this site. Third-party analytics and ad services may receive your IP address and browser information when your browser contacts them.",
   privacySec5Title: "5. Data Safety and Your Choices",
-  privacySec5Text:
-    "Task content and timer records are primarily stored in your browser. Please secure your device and export backups regularly. You can manage or delete website storage through your browser settings and manage cookies using browser-provided controls. Disabling or restricting third-party cookies may affect some analytics or advertising features.",
+  privacySec5Text: "Tasks, recovery data and exports are plain text. Secure your device and back up regularly.",
   privacySec6Title: "6. Policy Updates and Contact",
   privacySec6Text:
     "This policy may be updated when product features or applicable requirements change. The latest version and its revision date will be published on this page.",
 
-  confirmLeaveTimer:
-    "You have an unfinished timer session. Are you sure you want to leave the Timer page? The session will not be saved.",
+  confirmLeaveTimer: "Your timer is running and will continue on the next page. Switch pages?",
+  confirmLeavePaused: "Your timer is paused and unsaved. It will stay paused. Switch pages?",
 };

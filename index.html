@@ -2,6 +2,8 @@
 <html lang="zh-TW">
   <head>
     <meta charset="UTF-8" />
+    <meta name="referrer" content="no-referrer" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>TaskTimer</title>
 
@@ -49,57 +51,30 @@
     <link
       rel="apple-touch-icon"
       sizes="180x180"
-      href="./assets/apple-touch-icon.png"
+      href="/assets/apple-touch-icon.png"
     />
-    <link rel="icon" type="image/png" href="./assets/favicon-32x32.png" />
+    <link rel="icon" type="image/png" href="/assets/favicon-32x32.png" />
     <link
       rel="icon"
       type="image/png"
       sizes="32x32"
-      href="./assets/favicon-32x32.png"
+      href="/assets/favicon-32x32.png"
     />
-    <link rel="shortcut icon" href="./assets/favicon-32x32.png" />
+    <link rel="shortcut icon" href="/assets/favicon-32x32.png" />
     <link
       rel="icon"
       type="image/png"
       sizes="16x16"
-      href="./assets/favicon-16x16.png"
+      href="/assets/favicon-16x16.png"
     />
-    <link rel="manifest" href="./assets/site.webmanifest" />
+    <link rel="manifest" href="/assets/site.webmanifest" />
 
-    <!-- 載入樣式 -->
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
+    <link rel="stylesheet" href="./stylesheets/vendor.css" />
     <link rel="stylesheet" href="./stylesheets/all.css" />
+    <link rel="stylesheet" href="./stylesheets/interface.css" />
     <!-- 主題控制檔 theme.js -->
-    <script src="./js/theme.js"></script>
+    <script src="/theme.js"></script>
 
-    <!-- Google tag (gtag.js) -->
-    <script
-      async
-      src="https://www.googletagmanager.com/gtag/js?id=G-SZD9X7XMWG"
-    ></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag() {
-        dataLayer.push(arguments);
-      }
-      gtag("js", new Date());
-
-      gtag("config", "G-SZD9X7XMWG");
-    </script>
-
-    <script
-      async
-      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6247891157260770"
-      crossorigin="anonymous"
-    ></script>
   </head>
   <body
     class="text-bg-light d-flex flex-column min-vh-main text-body bg-body-tertiary"
@@ -123,7 +98,7 @@
             data-bs-target="#navbarNav"
             aria-controls="navbarNav"
             aria-expanded="false"
-            aria-label="Toggle navigation"
+            data-label="settingsLabel" aria-label="設定"
           >
             <span class="navbar-toggler-icon"></span>
           </button>
@@ -138,10 +113,9 @@
             >
               <!-- 語系切換選單 -->
               <select
-                id="languageSelect"
+                id="languageSelect" data-label="languageLabel"
                 class="form-select form-select-sm border-secondary-subtle rounded-pill me-0 me-md-3"
-                style="width: auto; cursor: pointer"
-                onchange="changeLanguage(this.value)"
+
               >
                 <option value="zh-TW">繁體中文</option>
                 <option value="en">English</option>
@@ -157,13 +131,10 @@
                   type="checkbox"
                   role="switch"
                   id="darkModeToggle"
-                  style="cursor: pointer"
-                  onchange="toggleDarkMode(this.checked)"
                 />
                 <label
                   class="form-check-label user-select-none mb-0 fs-sm text-body"
                   for="darkModeToggle"
-                  style="cursor: pointer"
                 >
                   <span id="themeIcon" data-i18n="darkModeLabel">深色模式</span>
                 </label>
@@ -174,14 +145,15 @@
       </nav>
     </header>
 
-    <main class="flex-grow-1">
+    <button id="load-retry" class="btn btn-primary mx-auto my-5" type="button" hidden data-i18n="retry">重新載入</button>
+    <main class="flex-grow-1" inert>
+      <h1 class="visually-hidden">TaskTimer</h1>
       <div class="container">
         <div class="row py-3 py-md-5">
-          <!--選單按鈕-->
           <div class="col-md-3">
             <div
-              class="list-group d-flex flex-row flex-md-column shadow-sm mb-3 mb-md-0 text-center text-md-start"
-              id="list-tab"
+              class="list-group d-flex flex-row flex-md-column shadow-sm mb-md-0 text-center text-md-start"
+              id="list-tab" aria-orientation="vertical"
               role="tablist"
             >
               <button
@@ -194,7 +166,8 @@
                 aria-controls="list-timer"
                 aria-selected="true"
               >
-                <i class="bi bi-stopwatch me-1"></i>
+                <i aria-hidden="true" class="bi bi-stopwatch me-1"></i>
+                <span class="d-md-none" data-i18n="mobileTimer"></span>
                 <span class="d-none d-md-inline" data-i18n="navTimer"
                   >計時器</span
                 >
@@ -209,7 +182,8 @@
                 aria-controls="list-tasks"
                 aria-selected="false"
               >
-                <i class="bi bi-folder2 me-1"></i>
+                <i aria-hidden="true" class="bi bi-folder2 me-1"></i>
+                <span class="d-md-none" data-i18n="mobileTask"></span>
                 <span class="d-none d-md-inline" data-i18n="navTask"
                   >任務列表</span
                 >
@@ -224,20 +198,22 @@
                 aria-controls="list-qa"
                 aria-selected="false"
               >
-                <i class="bi bi-question-circle me-1"></i>
+                <i aria-hidden="true" class="bi bi-question-circle me-1"></i>
+                <span class="d-md-none" data-i18n="mobileQA"></span>
                 <span class="d-none d-md-inline" data-i18n="navQA">常見QA</span>
               </button>
               <button
                 type="button"
                 class="list-group-item list-group-item-action text-nowrap"
-                id="list-qa-list"
+                id="list-data-list"
                 data-bs-toggle="list"
                 data-bs-target="#list-data"
                 role="tab"
                 aria-controls="list-data"
                 aria-selected="false"
               >
-                <i class="bi bi-database-fill-gear me-1"></i>
+                <i aria-hidden="true" class="bi bi-database-fill-gear me-1"></i>
+                <span class="d-md-none" data-i18n="mobileData"></span>
                 <span class="d-none d-md-inline" data-i18n="navData"
                   >系統資料</span
                 >
@@ -245,7 +221,7 @@
             </div>
           </div>
           <!--內容切換-->
-          <div class="col-md-9 d-flex flex-column min-vh-main p-0">
+          <div class="col-md-9 d-flex flex-column min-vh-main px-3 px-md-0">
             <div class="tab-content flex-grow-1" id="nav-tabContent">
               <!-- 1. 計時器內容 -->
               <div
@@ -254,6 +230,18 @@
                 role="tabpanel"
                 aria-labelledby="list-timer-list"
               >
+                <form id="first-task" class="bg-body rounded border shadow-sm mb-3" hidden>
+                  <h2 class="h3 fw-bold mb-2" data-i18n="welcome">今天想完成什麼？</h2>
+                  <p class="text-body-secondary mb-4" data-i18n="hint"></p>
+                  <label class="form-label fw-bold" for="first-main" data-i18n="mainTask">主任務</label>
+                  <input class="form-control mb-3" id="first-main" autocomplete="off" maxlength="512" required pattern=".*\S.*"
+                    data-i18n-placeholder="mainTaskPlaceholder" />
+                  <label class="form-label" for="first-sub" data-i18n="optional"></label>
+                  <input class="form-control mb-4" id="first-sub" autocomplete="off" maxlength="512" data-i18n-placeholder="subTaskPlaceholder" />
+                  <button class="btn btn-primary px-4" type="submit"><i class="bi bi-play-fill" aria-hidden="true"></i><span data-i18n="create">建立並開始計時</span></button>
+                </form>
+                <div id="timer-workspace" hidden>
+                <div id="side-panel">
                 <!--選擇主/子任務-->
                 <div class="bg-body p-4 rounded border shadow-sm mb-3">
                   <div class="row">
@@ -269,7 +257,7 @@
                           data-bs-toggle="modal"
                           data-bs-target="#manageTask"
                         >
-                          <i class="bi bi-gear-fill me-1"></i
+                          <i aria-hidden="true" class="bi bi-gear-fill me-1"></i
                           ><span data-i18n="manageBtn">管理</span>
                         </button>
                       </div>
@@ -287,7 +275,7 @@
                             <!-- 視窗標題 -->
                             <div class="modal-header">
                               <h5 class="modal-title" id="manageTaskLabel">
-                                <i class="bi bi-gear-fill text-primary me-2"></i
+                                <i aria-hidden="true" class="bi bi-gear-fill text-primary me-2"></i
                                 ><span data-i18n="manageMainTaskModalTitle"
                                   >管理主任務</span
                                 >
@@ -296,7 +284,7 @@
                                 type="button"
                                 class="btn-close"
                                 data-bs-dismiss="modal"
-                                aria-label="Close"
+                                data-label="closeBtn" aria-label="關閉"
                               ></button>
                             </div>
 
@@ -314,12 +302,12 @@
                                 >
                                   <!-- 加 id="input-new-main-task" -->
                                   <input
-                                    type="text"
+                                    type="text" autocomplete="off" maxlength="512"
                                     id="input-new-main-task"
                                     class="form-control"
                                     placeholder="主任務名稱（例如：切版練習）"
                                     data-i18n-placeholder="mainTaskPlaceholder"
-                                    aria-label="taskname"
+                                    data-label="mainTask"
                                   />
                                   <!-- 加 id="btn-add-main-task" -->
                                   <button
@@ -377,7 +365,7 @@
                           data-i18n="remindAddNewMainTask"
                         >
                           請新增主任務
-                          <i class="bi bi-chevron-down"></i>
+                          <i aria-hidden="true" class="bi bi-chevron-down"></i>
                         </button>
                         <!-- 加 id="dropdown-main-task-menu" -->
                         <ul
@@ -401,7 +389,7 @@
                           data-bs-toggle="modal"
                           data-bs-target="#addSubTask"
                         >
-                          <i class="bi bi-plus-circle-fill me-1"></i
+                          <i aria-hidden="true" class="bi bi-plus-circle-fill me-1"></i
                           ><span data-i18n="addBtn">新增</span>
                         </button>
                       </div>
@@ -430,7 +418,7 @@
                                 type="button"
                                 class="btn-close"
                                 data-bs-dismiss="modal"
-                                aria-label="Close"
+                                data-label="closeBtn" aria-label="關閉"
                               ></button>
                             </div>
 
@@ -453,7 +441,7 @@
                                     data-i18n="modalSubtaskParentBtn"
                                   >
                                     請新增主任務
-                                    <i class="bi bi-chevron-down"></i>
+                                    <i aria-hidden="true" class="bi bi-chevron-down"></i>
                                   </button>
                                   <ul
                                     id="modal-subtask-parent-menu"
@@ -472,8 +460,8 @@
                                 </p>
                                 <div class="input-group">
                                   <input
-                                    type="text"
-                                    id="input-new-subtask-name"
+                                    type="text" autocomplete="off" maxlength="512"
+                                    id="input-new-subtask-name" data-label="subTaskName"
                                     class="form-control"
                                     placeholder="例如：修改程式碼"
                                     data-i18n-placeholder="subTaskPlaceholder"
@@ -517,7 +505,7 @@
                           data-i18n="dropdownSubtaskBtn"
                         >
                           請先新增子任務
-                          <i class="bi bi-chevron-down"></i>
+                          <i aria-hidden="true" class="bi bi-chevron-down"></i>
                         </button>
                         <!-- 加 id="dropdown-subtask-menu" -->
                         <ul
@@ -530,27 +518,30 @@
                     </div>
                   </div>
                 </div>
+                </div>
 
                 <!--計時器區塊-->
                 <div
-                  class="bg-body px-4 pt-4 pb-3 rounded border shadow-sm text-center mb-3"
+                  id="clock-panel" class="bg-body px-4 pt-4 pb-3 rounded border shadow-sm text-center mb-3"
                 >
-                  <div class="d-flex justify-content-center text-body-tertiary">
-                    <p data-i18n="currentTask">當前任務：</p>
+                  <span id="clock-status" role="status" class="visually-hidden"></span>
+                  <div class="current-path d-flex justify-content-center text-body-secondary">
+                    <p class="flex-shrink-0" data-i18n="currentTask">當前任務：</p>
                     <p
                       id="current-main-task-name"
+                      class="text-break"
                       data-i18n="currentMainTaskName"
                     >
                       未選取主任務
                     </p>
-                    <i class="bi bi-chevron-right mx-1"></i>
-                    <p id="current-subtask-name" data-i18n="currentSubtaskName">
+                    <i aria-hidden="true" class="bi bi-chevron-right mx-1"></i>
+                    <p id="current-subtask-name" class="text-break" data-i18n="currentSubtaskName">
                       未選取子任務
                     </p>
                   </div>
                   <div>
                     <p
-                      id="timer-display"
+                      id="timer-display" role="timer" aria-live="off"
                       class="fw-bold display-1 py-4 font-monospace"
                     >
                       00:00:00
@@ -564,7 +555,7 @@
                       type="button"
                       class="btn btn-primary btn-lg px-4"
                     >
-                      <i class="bi bi-play-fill me-1"></i
+                      <i aria-hidden="true" class="bi bi-play-fill me-1"></i
                       ><span data-i18n="startTimer">開始計時</span>
                     </button>
 
@@ -575,7 +566,7 @@
                         type="button"
                         class="btn btn-warning btn-lg me-2"
                       >
-                        <i class="bi bi-pause-fill me-1"></i
+                        <i aria-hidden="true" class="bi bi-pause-fill me-1"></i
                         ><span data-i18n="pauseTimer">暫停</span>
                       </button>
                       <button
@@ -583,7 +574,7 @@
                         type="button"
                         class="btn btn-danger btn-lg"
                       >
-                        <i class="bi bi-stop-fill me-1"></i
+                        <i aria-hidden="true" class="bi bi-stop-fill me-1"></i
                         ><span data-i18n="stopTimer">結束</span>
                       </button>
                     </div>
@@ -597,17 +588,17 @@
                       >備註</span
                     >
                     <input
-                      type="text"
+                      type="text" autocomplete="off" maxlength="10000"
                       class="form-control"
                       placeholder="請填寫備註或心得筆記"
-                      aria-label="note"
+                      aria-labelledby="addon-wrapping"
                       aria-describedby="addon-wrapping"
                       data-i18n-placeholder="noteSample"
                       id="task-note"
                     />
                   </div>
                   <p
-                    class="fs-sm text-body-secondary text-start ps-1 mb-5"
+                    class="fs-sm text-body-secondary text-start ps-1 mb-4"
                     data-i18n="noteInfo"
                   >
                     當結束計時，此備註會與計時紀錄同步保存於任務列表。
@@ -615,7 +606,7 @@
 
                   <!-- 控制與設定區塊 -->
                   <div
-                    class="border-top pt-3 mb-4 d-md-flex justify-content-md-between"
+                    class="timer-options border-top pt-3 mb-2 d-md-flex justify-content-md-between"
                   >
                     <!-- 1. 閒置時間設定 (下拉選單) -->
                     <div
@@ -631,7 +622,6 @@
                       <select
                         id="select-idle-time"
                         class="form-select form-select-sm"
-                        style="width: auto"
                       >
                         <option value="15" data-i18n="idle15">15 分鐘</option>
                         <option value="30" data-i18n="idle30">30 分鐘</option>
@@ -665,12 +655,18 @@
                       </div>
                     </div>
                   </div>
+                  <div class="clock-tools d-flex justify-content-end">
+                    <button class="btn btn-outline-secondary btn-sm" type="button" id="focus-toggle" aria-pressed="false">
+                      <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i>
+                      <span data-i18n="focusMode">專注模式</span>
+                    </button>
+                  </div>
                 </div>
-
+                </div>
                 <!-- 備份提醒-->
                 <div class="text-muted small px-4">
                   <p class="mb-1">
-                    <i class="bi bi-info-circle me-1"></i>
+                    <i aria-hidden="true" class="bi bi-info-circle me-1"></i>
                     <span data-i18n="backupReminder"
                       >資料僅儲存於您的瀏覽器中。為避免清空快取導致資料遺失，請務必定期前往系統資料下載備份。</span
                     >
@@ -687,7 +683,7 @@
               >
                 <!--管理任務、下載CSV-->
                 <div
-                  class="bg-body p-4 rounded border shadow-sm mb-2 d-flex justify-content-between"
+                  class="task-actions bg-body p-4 rounded border shadow-sm mb-2 d-flex justify-content-between"
                 >
                   <div class="d-flex me-2 w-100">
                     <!-- 管理主任務按鈕 -->
@@ -697,7 +693,8 @@
                       data-bs-toggle="modal"
                       data-bs-target="#listManageTask"
                     >
-                      <i class="bi bi-folder2 me-0 me-md-1"></i>
+                      <i aria-hidden="true" class="bi bi-folder2 me-0 me-md-1"></i>
+                      <span class="d-md-none" data-i18n="mobileManage"></span>
                       <span
                         class="d-none d-md-inline"
                         data-i18n="manageMainTaskModalTitle"
@@ -712,7 +709,8 @@
                       data-bs-toggle="modal"
                       data-bs-target="#listAddSubTask"
                     >
-                      <i class="bi bi-plus-lg me-0 me-md-1"></i>
+                      <i aria-hidden="true" class="bi bi-plus-lg me-0 me-md-1"></i>
+                      <span class="d-md-none" data-i18n="mobileAdd"></span>
                       <span
                         class="d-none d-md-inline"
                         data-i18n="addSubTaskModalTitle"
@@ -726,7 +724,8 @@
                     class="btn btn-secondary"
                     id="btn-export-csv"
                   >
-                    <i class="bi bi-filetype-csv me-0 me-md-1"></i>
+                    <i aria-hidden="true" class="bi bi-filetype-csv me-0 me-md-1"></i>
+                    <span class="d-md-none">CSV</span>
                     <span class="d-none d-md-inline" data-i18n="downloadCSV"
                       >下載CSV</span
                     >
@@ -735,7 +734,7 @@
                 <!-- 備份提醒-->
                 <div class="text-muted small mb-4 ms-1">
                   <p class="mb-1">
-                    <i class="bi bi-info-circle me-1"></i>
+                    <i aria-hidden="true" class="bi bi-info-circle me-1"></i>
                     <span data-i18n="backupReminder"
                       >資料僅儲存於您的瀏覽器中。為避免清空快取導致資料遺失，請務必定期前往系統資料下載備份。</span
                     >
@@ -811,7 +810,7 @@
                     >
                       <div class="accordion-body">
                         <p data-i18n="qaBody2">
-                          不用擔心！按下停止時，系統會自動彈出確認視窗，提供「儲存紀錄」與「捨棄計時」兩種選擇。
+                          計時滿一秒後按下「結束」，即可選擇繼續計時、儲存或捨棄這次紀錄。
                         </p>
                       </div>
                     </div>
@@ -896,10 +895,7 @@
                     >
                       <div class="accordion-body">
                         <p data-i18n="qaBody5">
-                          完全不會。TaskTimer 採用「在地優先
-                          (Local-First)」架構，所有任務、備註與時間紀錄皆透過
-                          IndexedDB 100%
-                          安全儲存在你的個人瀏覽器中，我們不會收集任何個人隱私資料。
+                          任務與備註保存在瀏覽器。主頁會自動載入 Google Analytics 和 AdSense。
                         </p>
                       </div>
                     </div>
@@ -1043,11 +1039,9 @@
                     class="alert alert-warning d-flex align-items-start mb-3"
                     role="alert"
                   >
-                    <div class="small" data-i18n-html="privacyAlertNotice">
+                    <div class="small" data-i18n="privacyAlertNotice">
                       <strong>隱私與資料安全提醒：</strong><br />
-                      本工具採用本地儲存技術，<strong>不會上傳或收集您的任何個人資料</strong>。資料均存放於您的瀏覽器中，若您清除瀏覽器快取、使用無痕模式或更換裝置，資料將會歸零。請務必<strong
-                        >不定期手動下載 JSON 備份檔</strong
-                      >以確保資料安全。
+                      請定期備份本機紀錄。主頁會自動載入 Google Analytics 和 AdSense。
                     </div>
                   </div>
                   <div class="d-flex gap-2">
@@ -1057,7 +1051,7 @@
                       id="btn-export-json"
                       class="btn btn-outline-primary"
                     >
-                      <i class="bi bi-download me-1"></i
+                      <i aria-hidden="true" class="bi bi-download me-1"></i
                       ><span data-i18n="backupData">備份資料 (JSON)</span>
                     </button>
 
@@ -1067,14 +1061,14 @@
                       id="btn-import-json"
                       class="btn btn-outline-secondary"
                     >
-                      <i class="bi bi-upload me-1"></i
+                      <i aria-hidden="true" class="bi bi-upload me-1"></i
                       ><span data-i18n="resumeData">還原資料 (JSON)</span>
                     </button>
 
                     <!-- 隱藏的 File Input，用於觸發檔案選擇器 -->
                     <input
                       type="file"
-                      id="input-import-file"
+                      id="input-import-file" data-label="resumeData"
                       accept=".json,application/json"
                       class="d-none"
                     />
@@ -1102,8 +1096,8 @@
                   </a>
                   <span>•</span>
                   <a
-                    href="/privacy.html"
-                    target="_blank"
+                    href="./privacy.html"
+                    target="_blank" rel="noopener noreferrer"
                     id="privacyLink"
                     data-i18n="footerPrivacyBtn"
                     class="text-decoration-none"
@@ -1113,7 +1107,7 @@
 
                 <p class="mb-0 small">
                   Copyright © 2026 <strong>TaskTimer</strong>
-                  <span class="badge text-bg-secondary ms-1">v1.1.7</span>
+                  <span class="badge text-bg-secondary ms-1">v1.3.0</span>
                   <span class="ms-1">All Rights Reserved.</span>
                 </p>
               </div>
@@ -1127,7 +1121,6 @@
     <!-- Toast 容器 (底部中央) -->
     <div
       class="toast-container position-fixed bottom-0 start-50 translate-middle-x p-3"
-      style="z-index: 1100"
     >
       <div
         id="actionToast"
@@ -1144,7 +1137,7 @@
             type="button"
             class="btn-close btn-close-white me-2 m-auto"
             data-bs-dismiss="toast"
-            aria-label="Close"
+            data-label="closeBtn" aria-label="關閉"
           ></button>
         </div>
       </div>
@@ -1163,8 +1156,8 @@
         <div class="modal-content">
           <div class="modal-header">
             <h5 class="modal-title font-weight-bold" id="saveTimerModalLabel">
-              <i class="bi bi-check-circle-fill text-success me-2"></i
-              ><span data-i18n="completeTimer">完成計時！</span>
+              <i aria-hidden="true" class="bi bi-check-circle-fill text-success me-2"></i>
+              <span data-i18n="completeTimer">完成計時！</span>
             </h5>
           </div>
           <div class="modal-body">
@@ -1189,7 +1182,7 @@
                 <label for="modal-note" class="form-label" data-i18n="noteTitle"
                   >備註（選填）</label
                 >
-                <textarea
+                <textarea maxlength="10000" autocomplete="off"
                   class="form-control"
                   id="modal-note"
                   rows="3"
@@ -1214,18 +1207,19 @@
             </form>
           </div>
           <div class="modal-footer d-flex justify-content-between">
+            <button type="button" class="btn btn-light" id="resume-session" data-i18n="continueTimer">繼續</button>
             <!-- 左側：捨棄按鈕 -->
             <button
               type="button"
               class="btn btn-outline-danger"
               id="btn-discard-session"
             >
-              <i class="bi bi-trash me-1"></i
+              <i aria-hidden="true" class="bi bi-trash me-1"></i
               ><span data-i18n="discardRecord">捨棄此次計時</span>
             </button>
             <!-- 右側：儲存按鈕 -->
             <button type="button" class="btn btn-primary" id="btn-save-session">
-              <i class="bi bi-save me-1"></i
+              <i aria-hidden="true" class="bi bi-save me-1"></i
               ><span data-i18n="saveRecord">儲存紀錄</span>
             </button>
           </div>
@@ -1245,14 +1239,14 @@
           <!-- 視窗標題 -->
           <div class="modal-header">
             <h5 class="modal-title" id="listManageTaskLabel">
-              <i class="bi bi-gear-fill text-primary me-2"></i
+              <i aria-hidden="true" class="bi bi-gear-fill text-primary me-2"></i
               ><span data-i18n="manageMainTaskModalTitle">管理主任務</span>
             </h5>
             <button
               type="button"
               class="btn-close"
               data-bs-dismiss="modal"
-              aria-label="Close"
+              data-label="closeBtn" aria-label="關閉"
             ></button>
           </div>
 
@@ -1264,11 +1258,11 @@
               </p>
               <div class="input-group mb-3 border-bottom pb-3">
                 <input
-                  type="text"
+                  type="text" autocomplete="off" maxlength="512"
                   id="list-input-new-main-task"
                   class="form-control"
                   placeholder="主任務名稱（例如：切版練習）"
-                  aria-label="taskname"
+                  data-label="mainTask"
                   data-i18n-placeholder="mainTaskPlaceholder"
                 />
                 <button
@@ -1322,14 +1316,14 @@
           <!-- 視窗標題 -->
           <div class="modal-header">
             <h5 class="modal-title" id="listAddSubTaskLabel">
-              <i class="bi bi-plus-square text-primary me-2"></i
+              <i aria-hidden="true" class="bi bi-plus-square text-primary me-2"></i
               ><span data-i18n="addSubTaskModalTitle">新增子任務</span>
             </h5>
             <button
               type="button"
               class="btn-close"
               data-bs-dismiss="modal"
-              aria-label="Close"
+              data-label="closeBtn" aria-label="關閉"
             ></button>
           </div>
 
@@ -1346,7 +1340,7 @@
                   aria-expanded="false"
                 >
                   選擇主任務
-                  <i class="bi bi-chevron-down"></i>
+                  <i aria-hidden="true" class="bi bi-chevron-down"></i>
                 </button>
                 <ul
                   id="list-modal-subtask-parent-menu"
@@ -1362,8 +1356,8 @@
               </p>
               <div class="input-group">
                 <input
-                  type="text"
-                  id="list-input-new-subtask-name"
+                  type="text" autocomplete="off" maxlength="512"
+                  id="list-input-new-subtask-name" data-label="subTaskName"
                   class="form-control"
                   placeholder="例如：修改程式碼"
                   aria-label="subtask"
@@ -1397,24 +1391,24 @@
       </div>
     </div>
     <!-- 修改任務名稱 Modal (主任務與子任務共用) -->
-    <div class="modal fade" id="editTaskModal" tabindex="-1" aria-hidden="true">
+    <div class="modal fade" id="editTaskModal" aria-labelledby="edit-label" tabindex="-1" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
           <div class="modal-header">
-            <h5 class="modal-title" data-i18n="modalEditTaskTitle">
+            <h5 class="modal-title" id="edit-label" data-i18n="modalEditTaskTitle">
               修改主任務名稱
             </h5>
             <button
               type="button"
               class="btn-close"
               data-bs-dismiss="modal"
-              aria-label="Close"
+              data-label="closeBtn" aria-label="關閉"
             ></button>
           </div>
           <div class="modal-body">
             <input
-              type="text"
-              id="editTaskInput"
+              type="text" autocomplete="off" maxlength="512"
+              id="editTaskInput" aria-labelledby="edit-label"
               class="form-control"
               placeholder="..."
             />
@@ -1455,8 +1449,8 @@
           </a>
           <span>•</span>
           <a
-            href="/privacy.html"
-            target="_blank"
+            href="./privacy.html"
+            target="_blank" rel="noopener noreferrer"
             data-i18n="footerPrivacyBtn"
             class="text-decoration-none"
             >隱私權政策</a
@@ -1464,7 +1458,7 @@
         </div>
         <p class="mb-0 small">
           Copyright © 2026 <strong>TaskTimer</strong>
-          <span class="badge text-bg-secondary ms-1">v1.1.7</span>
+          <span class="badge text-bg-secondary ms-1">v1.3.0</span>
           <span class="ms-1">All Rights Reserved.</span>
         </p>
         <span class="d-inline-flex align-items-center gap-1 small">
@@ -1472,16 +1466,20 @@
         </span>
       </div>
     </footer>
-
-    <!--載入Bootstrap JS-->
-    <script
-      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
-      integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
-      crossorigin="anonymous"
-    ></script>
-    <!-- 引入 privacy.js -->
-    <script type="module" src="./js/privacy.js"></script>
-    <!--載入 main.js -->
+    <script type="module" src="./js/vendor.js"></script>
+    <dialog aria-labelledby="password-title" id="password-dialog" class="bg-body text-body border rounded p-4">
+      <form method="dialog">
+        <h2 class="h5 mb-2" id="password-title" data-i18n="legacyTitle"></h2>
+        <p class="small mb-3" id="password-hint" data-i18n="legacyHint"></p>
+        <label for="legacy-password" data-i18n="passwordLabel">密碼</label>
+        <input class="form-control mb-3" type="password" autocomplete="off" id="legacy-password" maxlength="256" required />
+        <p id="password-error" class="text-danger" role="alert"></p>
+        <div class="mt-3 d-flex gap-2">
+          <button type="submit" class="btn btn-primary" data-i18n="proceed">確認</button>
+          <button type="button" class="btn btn-outline-secondary" id="cancel-password" data-i18n="cancel">取消</button>
+        </div>
+      </form>
+    </dialog>
     <script type="module" src="./js/all.js"></script>
   </body>
 </html>

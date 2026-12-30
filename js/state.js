@@ -4,11 +4,12 @@
 
 export const state = {
   tasks: [],
-  selectedMainTaskId: null,
-  selectedSubtaskId: null,
+  saving: false,
   currentMainTaskId: null,
   currentSubtaskId: null,
   modalSelectedParentId: null,
+  sessionId: null,
+  sessionTitles: null,
   timerInterval: null,
   startTime: 0,
   elapsedTime: 0,
@@ -48,4 +49,10 @@ export const state = {
   },
 };
 
-window.tasks = state.tasks;
+
+// 判斷是否有尚未結束的計時
+export function hasUnfinishedSession() {
+  return (
+    state.isRunning || state.elapsedTime > 0 || state.currentSessionSeconds > 0
+  );
+}
