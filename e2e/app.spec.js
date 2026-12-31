@@ -34,6 +34,7 @@ test("focus, pause, resume from stop, save and inspect saved notes", async ({pag
   await expect(page.locator("#task-note")).toHaveValue("Revised");
   await page.click("#btn-stop");
   await page.click("#btn-save-session");
+  await expect(page.locator("#saveTimerModal")).toBeHidden();
   await page.reload();
   await page.click("#list-tasks-list");
   await page.locator("#task-accordionExample .accordion-button").click();
