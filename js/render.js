@@ -322,10 +322,7 @@ export function renderTaskAccordion(force = false) {
   }
 
   const accordionHTML = [...state.tasks]
-    .sort((a, b) =>
-      Number(getMainTaskStatus(a) === "completed") -
-      Number(getMainTaskStatus(b) === "completed")
-    )
+    .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
     .map((task, index) => {
       const progress = calculateTaskProgress(task);
       const totalTaskSeconds = getMainTaskTotalSeconds(task);
@@ -470,11 +467,11 @@ export function renderTaskAccordion(force = false) {
         <div class="accordion-item mb-2 border rounded overflow-hidden">
           <h2 class="accordion-header" id="${headingId}">
             <button
-              class="accordion-button ${index === 0 ? "" : "collapsed"} fw-bold"
+              class="accordion-button collapsed fw-bold"
               type="button"
               data-bs-toggle="collapse"
               data-bs-target="#${collapseId}"
-              aria-expanded="${index === 0 ? "true" : "false"}"
+              aria-expanded="false"
               aria-controls="${collapseId}"
             >
               <div class="row w-100 align-items-center pe-2">
@@ -510,7 +507,7 @@ export function renderTaskAccordion(force = false) {
           </h2>
           <div
             id="${collapseId}"
-            class="accordion-collapse collapse ${index === 0 ? "show" : ""}"
+            class="accordion-collapse collapse"
             aria-labelledby="${headingId}"
             data-bs-parent="#task-accordionExample"
           >

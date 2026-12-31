@@ -193,6 +193,7 @@ firstTask?.addEventListener("submit", async (event) => {
   const id = Date.now();
   const draft = [{
     id: `task-${id}`,
+    updatedAt: id,
     title,
     subtasks: [{
       id: `sub-${id}`,

@@ -38,7 +38,8 @@ export function validateImportData(jsonData, allowEmpty = false) {
     fields(sub, ["id","title","status","records"]) && typeof sub.status === "string" &&
     Object.hasOwn(state.STATUS_MAP, sub.status) && validItems(sub.records, validRecord);
   const subIds = new Set();
-  const validTask = (task) => named(task) && fields(task, ["id","title","subtasks"]) &&
+  const validTask = (task) => named(task) && fields(task, ["id","title","subtasks","updatedAt"]) &&
+    (task.updatedAt === undefined || (Number.isSafeInteger(task.updatedAt) && task.updatedAt >= 0)) &&
     validItems(task.subtasks, validSub, subIds);
   if (!validItems(tasks, validTask)) return null;
   return new TextEncoder().encode(JSON.stringify(tasks)).length <= MAX_JSON ? tasks : null;

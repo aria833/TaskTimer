@@ -48,6 +48,15 @@ export async function commitTasks(draft, restore = false) {
     showToast(getLangDict().saveBusy, true);
     return false;
   }
+  if (!restore) {
+    const previous = new Map(state.tasks.map((task) => [task.id, task]));
+    const now = Date.now();
+    for (const task of draft) {
+      if (JSON.stringify(previous.get(task.id)) !== JSON.stringify(task)) {
+        task.updatedAt = now;
+      }
+    }
+  }
   if (!validateImportData(draft, true)) {
     window.alert(getLangDict().limits);
     return false;
