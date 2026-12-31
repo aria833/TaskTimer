@@ -322,7 +322,12 @@ export function renderTaskAccordion(force = false) {
   }
 
   const accordionHTML = [...state.tasks]
-    .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
+    .sort((a, b) => {
+      const aCompleted = getMainTaskStatus(a) === "completed";
+      const bCompleted = getMainTaskStatus(b) === "completed";
+      if (aCompleted !== bCompleted) return aCompleted ? 1 : -1;
+      return (b.updatedAt ?? 0) - (a.updatedAt ?? 0);
+    })
     .map((task, index) => {
       const progress = calculateTaskProgress(task);
       const totalTaskSeconds = getMainTaskTotalSeconds(task);
