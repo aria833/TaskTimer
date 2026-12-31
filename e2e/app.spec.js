@@ -36,6 +36,7 @@ test("focus, pause, resume from stop, save and inspect saved notes", async ({pag
   await page.click("#btn-save-session");
   await page.reload();
   await page.click("#list-tasks-list");
+  await page.locator("#task-accordionExample .accordion-button").click();
   await page.click(".btn-noborder");
   await expect(page.locator("#list-tasks")).toContainText("Revised");
 });
